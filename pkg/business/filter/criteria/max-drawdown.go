@@ -79,9 +79,8 @@ func (c *MaxDrawdownCriteria) Eval(s *Snapshot) {
 
 	for i,t := range s.Time {
 		if i >= length-1 {
-			returns  := s.NetReturn[i-length+1:i+1]
-			equity   := core.BuildEquity(&returns)
-			_, maxDD := core.BuildDrawDown(equity)
+			equity   := s.Equity[i-length+1:i+1]
+			_, maxDD := core.BuildDrawDown(&equity)
 
 			a.AddMetric(t, maxDD)
 		}

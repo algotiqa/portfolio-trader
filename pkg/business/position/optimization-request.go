@@ -27,6 +27,7 @@ import (
 var SpecRunsPerSimul    = core.NewNumberParamSpec[int]( "runsPerSimul",    true, 1, 50000, nil)
 var SpecProjectionYears = core.NewNumberParamSpec[int]( "projectionYears", true, 1,     5, nil)
 var SpecTradesPerYear   = core.NewNumberParamSpec[int]( "tradesPerYear",  false, 1,  1000, nil)
+var SpecReturnSource    = core.NewListParamSpec[string]("returnSource", true, []string{ "filtered", "unfiltered" }, "filtered")
 
 //--- Targets
 
@@ -89,11 +90,17 @@ func (o *OptimizationRequest) Validate() error {
 //===
 //=============================================================================
 
+const (
+	ReturnSourceFiltered   = "filtered"
+	ReturnSourceUnfiltered = "unfiltered"
+)
+
 type RunConfig struct {
 	Period            core.SelectedPeriod `json:"period"`
 	RunsPerSimul     *int                 `json:"runsPerSimul"`
 	ProjectionYears  *int                 `json:"projectionYears"`
 	TradesPerYear    *int                 `json:"tradesPerYear"`
+	ReturnSource      string              `json:"returnSource"`
 }
 
 //=============================================================================
@@ -112,6 +119,15 @@ func (c *RunConfig) Validate() error {
 	}
 
 	c.TradesPerYear,err = SpecTradesPerYear.Validate(c.TradesPerYear)
+	if err != nil {
+		return err
+	}
+
+	c.ReturnSource,err = SpecReturnSource.Validate(c.ReturnSource)
+	if err != nil {
+		return err
+	}
+
 	return err
 }
 

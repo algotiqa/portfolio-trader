@@ -10,15 +10,17 @@
 package position
 
 import (
-	"log/slog"
 	"time"
 
 	"github.com/algotiqa/core/req"
+	"github.com/algotiqa/portfolio-trader/pkg/business/filter"
+	modelf "github.com/algotiqa/portfolio-trader/pkg/business/filter/model"
 	"github.com/algotiqa/portfolio-trader/pkg/business/position/model"
 	"github.com/algotiqa/portfolio-trader/pkg/core"
 	"github.com/algotiqa/portfolio-trader/pkg/db"
 	"github.com/algotiqa/portfolio-trader/pkg/platform"
 	"github.com/algotiqa/types"
+	"golang.org/x/exp/maps"
 )
 
 //=============================================================================
@@ -31,7 +33,8 @@ const AtrMaxBackDays = 5
 //===
 //=============================================================================
 
-func RunAnalysis(ts *db.TradingSystem, curModel, selModel model.PositionModel, trades *[]db.Trade, pos *db.TradingPosition) (*AnalysisResponse,error) {
+func RunAnalysis(ts *db.TradingSystem, curModel, selModel model.PositionModel, trades *[]db.Trade,
+				 pos *db.TradingPosition, fil *modelf.TradingFilter, p *db.Portfolio) (*AnalysisResponse,error) {
 	res := &AnalysisResponse{}
 	res.TradingSystem = buildTradingSystem(ts)
 	res.Params        = extractParameters(pos)
@@ -43,30 +46,21 @@ func RunAnalysis(ts *db.TradingSystem, curModel, selModel model.PositionModel, t
 		res.UsedMargin = *pos.MarginOverride
 	}
 
-	grossRisk,errG := core.CalcRiskForPosition(pos.RiskPerUnit, pos.RiskValue, trades, 0)
-	netRisk,errN   := core.CalcRiskForPosition(pos.RiskPerUnit, pos.RiskValue, trades, ts.CostPerOperation)
+	unfiltered,err := calcAnalysisResultSet(ts, curModel, selModel, trades, pos, res)
+	if err != nil {
+		return nil, err
+	}
 
-	baseline := model.NewFixedUnitModel()
+	trades = filter.GetFilteredTrades(ts, fil, trades, p)
 
-	res.NoLosses         = (errG != nil) || (errN != nil)
-	res.GrossRisk        = grossRisk
-	res.NetRisk          = netRisk
+	filtered,err := calcAnalysisResultSet(ts, curModel, selModel, trades, pos, res)
+	if err != nil {
+		return nil, err
+	}
+
+	res.Unfiltered       = unfiltered
+	res.Filtered         = filtered
 	res.CostPerOperation = ts.CostPerOperation
-
-	var errC, errS error
-
-	res.Baseline,_    = calcAnalysisResult(ts, baseline, trades, res)
-	res.Current, errC = calcAnalysisResult(ts, curModel, trades, res)
-	res.Selected,errS = calcAnalysisResult(ts, selModel, trades, res)
-	res.Time          = calcTime(trades)
-
-	if errC != nil {
-		return nil, errC
-	}
-
-	if errS != nil {
-		return nil, errS
-	}
 
 	return res,nil
 }
@@ -95,7 +89,41 @@ func extractParameters(p *db.TradingPosition) *Parameters {
 
 //=============================================================================
 
-func calcAnalysisResult(ts *db.TradingSystem, model model.PositionModel, trades *[]db.Trade, res *AnalysisResponse) (*AnalysisResult,error) {
+func calcAnalysisResultSet(ts *db.TradingSystem, curModel, selModel model.PositionModel, trades *[]db.Trade,
+						   pos *db.TradingPosition, res *AnalysisResponse) (*AnalysisResultSet,error) {
+	ars := &AnalysisResultSet{}
+
+	baseline := model.NewFixedUnitModel()
+
+	grossRisk,errG := core.CalcRiskForPosition(pos.RiskPerUnit, pos.RiskValue, trades, 0)
+	netRisk,errN   := core.CalcRiskForPosition(pos.RiskPerUnit, pos.RiskValue, trades, ts.CostPerOperation)
+
+	ars.NoLosses  = (errG != nil) || (errN != nil)
+	ars.GrossRisk = grossRisk
+	ars.NetRisk   = netRisk
+
+	var errC, errS error
+
+	ars.Baseline,_    = calcAnalysisResult(ts, baseline, trades, ars, res)
+	ars.Current, errC = calcAnalysisResult(ts, curModel, trades, ars, res)
+	ars.Selected,errS = calcAnalysisResult(ts, selModel, trades, ars, res)
+	ars.Time          = calcTime(trades)
+
+	if errC != nil {
+		return nil, errC
+	}
+
+	if errS != nil {
+		return nil, errS
+	}
+
+	return ars, nil
+}
+
+//=============================================================================
+
+func calcAnalysisResult(ts *db.TradingSystem, model model.PositionModel, trades *[]db.Trade,
+						ars *AnalysisResultSet, res *AnalysisResponse) (*AnalysisResult,error) {
 	if model == nil {
 		return nil,nil
 	}
@@ -115,9 +143,11 @@ func calcAnalysisResult(ts *db.TradingSystem, model model.PositionModel, trades 
 
 	var errG,errN error
 
-	if ! (trades == nil || len(*trades)==0 || res.NoLosses) {
-		ar.Gross,errG = calcModelPerformance(model, trades, res, 0,                    res.GrossRisk, atrMap, ts.PointValue)
-		ar.Net  ,errN = calcModelPerformance(model, trades, res, res.CostPerOperation, res.NetRisk,   atrMap, ts.PointValue)
+	if ! (trades == nil || len(*trades)==0 || ars.NoLosses) {
+		cost := res.CostPerOperation
+
+		ar.Gross,errG = calcModelPerformance(model, trades, res,    0, ars.GrossRisk, atrMap, ts.PointValue)
+		ar.Net  ,errN = calcModelPerformance(model, trades, res, cost, ars.NetRisk,   atrMap, ts.PointValue)
 
 		if errG != nil || errN != nil {
 			//--- ErrG and errN are the same, we just need to check one
@@ -195,8 +225,8 @@ func calcModelPerformance(mod model.PositionModel, trades *[]db.Trade, res *Anal
 		Equity          : equity,
 		DrawdownPerc    : *drawdownPerc,
 		Positions       : positions,
-		Return          : finalReturn,
-		MaxDrawdown     : maxDrawdown,
+		Return          : core.Trunc2d(finalReturn),
+		MaxDrawdown     : core.Trunc2d(maxDrawdown),
 		MaxDrawdownPerc : maxDrawdownPerc,
 		ReturnOnAccount : core.Trunc2d(retOnAcc),
 		ReturnDrawdRatio: core.Trunc2d(ratio),
@@ -224,20 +254,10 @@ func buildParamSpecs() map[string]any {
 func buildModelSpecs() map[string]any {
 	specs := make(map[string]any)
 
-	for k,v := range model.NewFixedUnitModel().Specs() {
-		specs[k] = v
-	}
-
-	for k,v := range model.NewPercentRiskModel().Specs() {
-		specs[k] = v
-	}
-
-	for k,v := range model.NewPercentVolatilityModel().Specs() {
-		specs[k] = v
-	}
-	for k,v := range model.NewMarketMoneyModel().Specs() {
-		specs[k] = v
-	}
+	maps.Copy[map[string]any](specs, model.NewFixedUnitModel().Specs())
+	maps.Copy[map[string]any](specs, model.NewPercentRiskModel().Specs())
+	maps.Copy[map[string]any](specs, model.NewPercentVolatilityModel().Specs())
+	maps.Copy[map[string]any](specs, model.NewMarketMoneyModel().Specs())
 
 	return specs
 }
@@ -287,7 +307,6 @@ func buildAtrMap(days []*platform.BarResult) map[types.Date]float64 {
 	for _, br := range days {
 		date := types.ToDate(&br.Time)
 		atr  := br.Atr
-slog.Info("Timezone: "+br.Time.Location().String()+", Date: "+date.String())
 		atrMap[date] = atr
 	}
 

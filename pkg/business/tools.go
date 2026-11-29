@@ -12,6 +12,8 @@ package business
 import (
 	"github.com/algotiqa/core/auth"
 	"github.com/algotiqa/core/req"
+	"github.com/algotiqa/portfolio-trader/pkg/business/filter"
+	"github.com/algotiqa/portfolio-trader/pkg/business/filter/model"
 	"github.com/algotiqa/portfolio-trader/pkg/db"
 	"gorm.io/gorm"
 )
@@ -36,6 +38,22 @@ func getTradingSystemAndCheckAccess(tx *gorm.DB, c *auth.Context, id uint) (*db.
 	}
 
 	return ts, nil
+}
+
+//=============================================================================
+
+func getTradingFilter(tx *gorm.DB, tsId uint) (*model.TradingFilter,error) {
+	dbf, err := db.GetTradingFilterByTsId(tx, tsId)
+	if err != nil {
+		return nil, err
+	}
+
+	fil,err := filter.ConvertFromDbFilter(dbf)
+	if err != nil {
+		return nil, err
+	}
+
+	return fil, nil
 }
 
 //=============================================================================

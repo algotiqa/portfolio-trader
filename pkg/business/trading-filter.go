@@ -56,14 +56,7 @@ func RunFilterAnalysis(tx *gorm.DB, c *auth.Context, tsId uint, far *filter.Anal
 
 	//--- Get filtering config to have a baseline
 
-	var dbf *db.TradingFilter
-	dbf, err = db.GetTradingFilterByTsId(tx, tsId)
-	if err != nil {
-		return nil, err
-	}
-
-	var baseline *model.TradingFilter
-	baseline,err = filter.ConvertFromDbFilter(dbf)
+	baseline,err := getTradingFilter(tx, tsId)
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +90,7 @@ func RunFilterAnalysis(tx *gorm.DB, c *auth.Context, tsId uint, far *filter.Anal
 	//--- Get portfolio
 
 	if ts.PortfolioId == nil || *ts.PortfolioId == 0 {
-		return nil, req.NewBadRequestError("missing portfolio id")
+		return nil, req.NewBadRequestError("Trading system needs to be assigned to a portfolio")
 	}
 
 	p,err := getPortfolio(tx, c, *ts.PortfolioId, "RunFilterAnalysis")

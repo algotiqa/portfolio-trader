@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/algotiqa/core/auth"
+	"github.com/algotiqa/core/req"
+	"github.com/algotiqa/portfolio-trader/pkg/business/filter"
 	"github.com/algotiqa/portfolio-trader/pkg/business/position"
 	"github.com/algotiqa/portfolio-trader/pkg/business/position/model"
 	"github.com/algotiqa/portfolio-trader/pkg/core"
@@ -52,6 +54,26 @@ func RunPositionAnalysis(tx *gorm.DB, c *auth.Context, tsId uint, par *position.
 	if err != nil {
 		return nil, err
 	}
+
+	//--- Get portfolio
+
+	if ts.PortfolioId == nil || *ts.PortfolioId == 0 {
+		return nil, req.NewBadRequestError("Trading system needs to be assigned to a portfolio")
+	}
+
+	p,err := getPortfolio(tx, c, *ts.PortfolioId, "RunPositionAnalysis")
+	if err != nil {
+		return nil, err
+	}
+
+	//--- Get filter config
+
+	fil,err := getTradingFilter(tx, tsId)
+	if err != nil {
+		return nil, err
+	}
+
+	//--- Get position config
 
 	pos, err := db.GetTradingPositionByTsId(tx, tsId)
 	if err != nil {
@@ -97,12 +119,14 @@ func RunPositionAnalysis(tx *gorm.DB, c *auth.Context, tsId uint, par *position.
 		return nil, err
 	}
 
-	return position.RunAnalysis(ts, curModel, selModel, trades, pos)
+	return position.RunAnalysis(ts, curModel, selModel, trades, pos, fil, p)
 }
 
 //=============================================================================
 
 func StartPositionOptimization(tx *gorm.DB, c *auth.Context, tsId uint, oreq *position.OptimizationRequest) error {
+	c.Log.Info("StartPositionOptimization: Retrieving data", "tsId", tsId)
+
 	ts, err := getTradingSystemAndCheckAccess(tx, c, tsId)
 	if err != nil {
 		return err
@@ -123,6 +147,30 @@ func StartPositionOptimization(tx *gorm.DB, c *auth.Context, tsId uint, oreq *po
 	trades, err := db.FindTradesByTsIdFromTime(tx, ts.Id, fromTime, toTime)
 	if err != nil {
 		return err
+	}
+
+	if oreq.RunConfig.ReturnSource == position.ReturnSourceFiltered {
+		c.Log.Info("StartPositionOptimization: Using filtered data", "tsId", ts.Id, "tsName", ts.Name)
+
+		//--- Get filter config
+
+		fil,errF := getTradingFilter(tx, tsId)
+		if errF != nil {
+			return errF
+		}
+
+		//--- Get portfolio
+
+		if ts.PortfolioId == nil || *ts.PortfolioId == 0 {
+			return req.NewBadRequestError("Trading system needs to be assigned to a portfolio")
+		}
+
+		p,errP := getPortfolio(tx, c, *ts.PortfolioId, "StartPositionOptimization")
+		if errP != nil {
+			return errP
+		}
+
+		trades = filter.GetFilteredTrades(ts, fil, trades, p)
 	}
 
 	core.NormalizeContracts(trades)

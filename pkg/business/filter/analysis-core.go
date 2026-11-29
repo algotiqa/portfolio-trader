@@ -47,6 +47,41 @@ func CalcActivation(ts *db.TradingSystem, filter *model.TradingFilter, list *[]d
 }
 
 //=============================================================================
+
+func GetFilteredTrades(ts *db.TradingSystem, filter *model.TradingFilter, list *[]db.Trade, p *db.Portfolio) *[]db.Trade {
+	if len(*list) == 0 {
+		return nil
+	}
+
+	eval,err := NewEvaluator(filter)
+	if err != nil {
+		panic("cannot create evaluator:" +err.Error())
+	}
+
+	//--- Calc unfiltered equity and net profits
+	s := calcSnapshot(ts, list)
+
+	//--- Calc unfiltered drawdown
+	unfilteredDrawdown, _ := core.BuildDrawDown(&s.Equity)
+	s.Drawdown = *unfilteredDrawdown
+
+	eval.Eval(s, p)
+
+	var res []db.Trade
+
+	for i, t := range *list {
+		//--- We have to use the activation at time [i] because it has been sampled
+		//--- and already have a 1 trade delay
+
+		if eval.sampledFinal[i] == 1 || i == 0 {
+			res = append(res, t)
+		}
+	}
+
+	return &res
+}
+
+//=============================================================================
 //===
 //=== AnalysisResponse building
 //===
