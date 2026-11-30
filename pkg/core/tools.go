@@ -101,7 +101,7 @@ func CalcRisk(returns []float64, costPerOper float64) (float64, error) {
 		return math.Abs(losses[0].loss), nil
 	}
 
-	if losses[0].count > losses[1].count * 3 {
+	if losses[0].count > losses[1].count * 2 {
 		return math.Abs(losses[0].loss), nil
 	}
 
