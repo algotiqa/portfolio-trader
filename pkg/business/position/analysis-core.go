@@ -10,6 +10,7 @@
 package position
 
 import (
+	"math"
 	"time"
 
 	"github.com/algotiqa/core/req"
@@ -212,6 +213,10 @@ func calcModelPerformance(mod model.PositionModel, trades *[]db.Trade, res *Anal
 	}
 
 	drawdownPerc, maxDrawdownPerc, maxDrawdown := core.BuildDrawDownPercentage(&equity)
+
+	if math.Abs(maxDrawdownPerc) >= *params.MaxTolDrawdPerc {
+		ruined = true
+	}
 
 	finalReturn := snapshot.CurrentCapital - snapshot.InitialCapital
 	retOnAcc    := finalReturn * 100 / snapshot.InitialCapital
