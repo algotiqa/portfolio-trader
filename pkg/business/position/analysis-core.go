@@ -142,18 +142,11 @@ func calcAnalysisResult(ts *db.TradingSystem, model model.PositionModel, trades 
 		atrMap = buildAtrMap(data.BarResults)
 	}
 
-	var errG,errN error
-
 	if ! (trades == nil || len(*trades)==0 || ars.NoLosses) {
 		cost := res.CostPerOperation
 
-		ar.Gross,errG = calcModelPerformance(model, trades, res,    0, ars.GrossRisk, atrMap, ts.PointValue)
-		ar.Net  ,errN = calcModelPerformance(model, trades, res, cost, ars.NetRisk,   atrMap, ts.PointValue)
-
-		if errG != nil || errN != nil {
-			//--- ErrG and errN are the same, we just need to check one
-			return nil,errG
-		}
+		ar.Gross = calcModelPerformance(model, trades, res,    0, ars.GrossRisk, atrMap, ts.PointValue)
+		ar.Net   = calcModelPerformance(model, trades, res, cost, ars.NetRisk,   atrMap, ts.PointValue)
 	}
 
 	return ar,nil
@@ -162,7 +155,7 @@ func calcAnalysisResult(ts *db.TradingSystem, model model.PositionModel, trades 
 //=============================================================================
 
 func calcModelPerformance(mod model.PositionModel, trades *[]db.Trade, res *AnalysisResponse, costPerOper float64,
-						  risk float64, atrMap map[types.Date]float64, pointValue float64) (*ModelPerformance,error) {
+						  risk float64, atrMap map[types.Date]float64, pointValue float64) *ModelPerformance {
 	var equity    []float64
 	var positions []int
 	var err       error
@@ -185,7 +178,9 @@ func calcModelPerformance(mod model.PositionModel, trades *[]db.Trade, res *Anal
 	for _, trade := range *trades {
 		snapshot.AtrValue,err = calcAtr(&trade, atrMap)
 		if err != nil {
-			return nil,err
+			return &ModelPerformance{
+				Error: err.Error(),
+			}
 		}
 
 		position := int(mod.PositionFor(snapshot))
@@ -236,7 +231,7 @@ func calcModelPerformance(mod model.PositionModel, trades *[]db.Trade, res *Anal
 		ReturnOnAccount : core.Trunc2d(retOnAcc),
 		ReturnDrawdRatio: core.Trunc2d(ratio),
 		Ruined          : ruined,
-	},nil
+	}
 }
 
 //=============================================================================
@@ -280,6 +275,8 @@ func calcAtr(t *db.Trade, atrMap map[types.Date]float64) (float64,error) {
 	origDate := types.ToDate(t.EntryDate)
 	posDate  := origDate.AddDays(-1)
 
+	//--- Look into the past
+
 	for i := 0; i<AtrMaxBackDays; i++ {
 		atr, ok := atrMap[posDate]
 		if ok {
@@ -287,6 +284,19 @@ func calcAtr(t *db.Trade, atrMap map[types.Date]float64) (float64,error) {
 		}
 
 		posDate = posDate.AddDays(-1)
+	}
+
+	//--- Not found in the past. Look into the future
+
+	posDate = origDate
+
+	for i := 0; i<AtrMaxBackDays; i++ {
+		atr, ok := atrMap[posDate]
+		if ok {
+			return atr,nil
+		}
+
+		posDate = posDate.AddDays(1)
 	}
 
 	return 0,req.NewUnprocessableEntityError("missing ATR for date: %v", origDate.String())

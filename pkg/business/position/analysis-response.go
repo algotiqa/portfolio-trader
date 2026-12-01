@@ -67,6 +67,7 @@ type ModelPerformance struct {
 	ReturnDrawdRatio  float64   `json:"returnDrawdRatio"`
 	ReturnOnAccount   float64   `json:"returnOnAccount"`
 	Ruined            bool      `json:"ruined"`
+	Error             string    `json:"error"`
 }
 
 //=============================================================================
