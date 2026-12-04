@@ -22,6 +22,7 @@ type OptimizationResponse struct{
 	Status      string             `json:"status"`
 	Results     []*ExecutionResult `json:"results"`
 	BestRun     *ExecutionResult   `json:"bestRun"`
+	Error       string             `json:"error"`
 	Models struct {
 		FixedUnit    bool `json:"fixedUnit"`
 		PercentRisk  bool `json:"percentRisk"`
@@ -46,6 +47,7 @@ func NewOptimizationResponse(info *OptimizationInfo) *OptimizationResponse {
 	or.StartTime  = info.StartTime
 	or.EndTime    = info.EndTime
 	or.Status     = info.Status
+	or.Error      = info.Error
 
 	if info.Status != OptimStatusIdle {
 		or.Models.FixedUnit   = info.config.EnableFixedUnit

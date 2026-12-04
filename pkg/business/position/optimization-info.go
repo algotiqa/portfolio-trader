@@ -43,6 +43,7 @@ type OptimizationInfo struct {
 	targets    *Targets
 	results    *core.SortedResults[*ExecutionResult]
 	bestRun    *ExecutionResult
+	Error       string
 }
 
 //=============================================================================
@@ -90,6 +91,12 @@ func (oi *OptimizationInfo) finish(stopped bool) {
 	} else {
 		oi.Status = OptimStatusCompleted
 	}
+}
+
+//=============================================================================
+
+func (oi *OptimizationInfo) setError(error string) {
+	oi.Error = error
 }
 
 //=============================================================================

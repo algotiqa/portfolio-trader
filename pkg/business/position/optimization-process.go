@@ -259,7 +259,9 @@ func (op *OptimizationProcess) runPercentVol(spec *RunSpec) {
 				_= core.SendEvent(op.ts.Username, "pt.position.cannotRetrieveAtr", map[string]any{
 					"symbol": op.ts.DataSymbol,
 					"system": op.ts.Name,
+					"error" : err.Error(),
 				})
+				op.info.setError("Cannot retrieve ATR values (please, see notifications)")
 				return
 			}
 
@@ -273,7 +275,9 @@ func (op *OptimizationProcess) runPercentVol(spec *RunSpec) {
 					_= core.SendEvent(op.ts.Username, "pt.position.cannotFindAtr", map[string]any{
 						"symbol": op.ts.DataSymbol,
 						"system": op.ts.Name,
+						"error" : err.Error(),
 					})
+					op.info.setError("Cannot find the ATR value for a specific day (please, see notifications)")
 					return
 				}
 				op.info.addResult(er, op.optReq.Targets)
@@ -405,7 +409,7 @@ func (op *OptimizationProcess) runStep(mod model.PositionModel, spec *RunSpec, a
 			position = int(snapshot.CurrentCapital / margin)
 		}
 
-		currReturn := core.NetReturn(trade.GrossReturn, spec.CostPerOper) * float64(position)
+		currReturn := core.NetReturn(trade.GrossReturnPerContract, spec.CostPerOper) * float64(position)
 		snapshot.CurrentCapital += currReturn
 
 		if snapshot.CurrentCapital > maxEquity {
