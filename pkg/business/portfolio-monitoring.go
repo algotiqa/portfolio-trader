@@ -101,8 +101,8 @@ func buildTradingSystemMonitoring(ts *db.TradingSystem, list []*db.Trade) *Tradi
 	//--- build data for a single trading system
 
 	for _, tr := range list {
-		currRawProfit += tr.GrossReturn
-		currNetProfit += tr.GrossReturn - float64(ts.CostPerOperation)*2
+		currRawProfit += tr.GrossReturnPerContract
+		currNetProfit += core.NetReturn(tr.GrossReturnPerContract, ts.CostPerOperation)
 
 		//tsa.Time[i]        = *tr.ExitDate
 		//tsa.GrossProfit[i] = currRawProfit

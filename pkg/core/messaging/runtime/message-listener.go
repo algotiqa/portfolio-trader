@@ -231,17 +231,23 @@ func isTheTradeOutOfRange(ts *db.TradingSystem, t *db.Trade) bool {
 //=============================================================================
 
 func toDbTrade(tsId uint, t *TradeItem) *db.Trade {
+	grossReturnPC := t.GrossReturn
+	if t.MaxContracts > 1 {
+		grossReturnPC = t.GrossReturn / float64(t.MaxContracts)
+	}
+
 	return &db.Trade{
 		TradingSystemId: tsId,
-		TradeType      : t.TradeType,
-		EntryDate      : t.EntryDate,
-		EntryPrice     : t.EntryPrice,
-		EntryLabel     : t.EntryLabel,
-		ExitDate       : t.ExitDate,
-		ExitPrice      : t.ExitPrice,
-		ExitLabel      : t.ExitLabel,
-		GrossReturn    : t.GrossReturn,
-		MaxContracts   : t.MaxContracts,
+		TradeType             : t.TradeType,
+		EntryDate             : t.EntryDate,
+		EntryPrice            : t.EntryPrice,
+		EntryLabel            : t.EntryLabel,
+		ExitDate              : t.ExitDate,
+		ExitPrice             : t.ExitPrice,
+		ExitLabel             : t.ExitLabel,
+		GrossReturnPerContract: grossReturnPC,
+		GrossReturnTotal      : t.GrossReturn,
+		MaxContracts          : t.MaxContracts,
 	}
 }
 
@@ -267,11 +273,14 @@ func addTrade(tx *gorm.DB, tr *db.Trade, mtr *TradeItem) error {
 //=============================================================================
 
 func toDbEquityBar(trId int64, e *EquityBarItem) *db.EquityBar {
+    grossReturn := e.GrossReturn
+	if e.Contracts > 1 {
+		grossReturn = e.GrossReturn / float64(e.Contracts)
+	}
 	return &db.EquityBar{
 		TradeId    : trId,
 		Date       : e.Date,
-		GrossReturn: e.GrossReturn,
-		Contracts  : e.Contracts,
+		GrossReturn: grossReturn,
 	}
 }
 

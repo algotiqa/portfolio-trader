@@ -225,21 +225,22 @@ const (
 //-----------------------------------------------------------------------------
 
 type Trade struct {
-	Id                 int64      `json:"id" gorm:"primaryKey"`
-	TradingSystemId    uint       `json:"tradingSystemId"`
-	TradeType          string     `json:"tradeType"`
-	EntryDate          *time.Time `json:"entryDate"`
-	EntryPrice         float64    `json:"entryPrice"`
-	EntryLabel         string     `json:"entryLabel"`
-	ExitDate           *time.Time `json:"exitDate"`
-	ExitPrice          float64    `json:"exitPrice"`
-	ExitLabel          string     `json:"exitLabel"`
-	GrossReturn        float64    `json:"grossReturn"`
-	MaxContracts       int        `json:"maxContracts"`
-	EntryDateAtBroker  *time.Time `json:"entryDateAtBroker"`
-	EntryPriceAtBroker float64    `json:"entryPriceAtBroker"`
-	ExitDateAtBroker   *time.Time `json:"exitDateAtBroker"`
-	ExitPriceAtBroker  float64    `json:"exitPriceAtBroker"`
+	Id                     int64      `json:"id" gorm:"primaryKey"`
+	TradingSystemId        uint       `json:"tradingSystemId"`
+	TradeType              string     `json:"tradeType"`
+	EntryDate             *time.Time  `json:"entryDate"`
+	EntryPrice             float64    `json:"entryPrice"`
+	EntryLabel             string     `json:"entryLabel"`
+	ExitDate              *time.Time  `json:"exitDate"`
+	ExitPrice              float64    `json:"exitPrice"`
+	ExitLabel              string     `json:"exitLabel"`
+	GrossReturnPerContract float64    `json:"grossReturnPerContract"`
+	GrossReturnTotal       float64    `json:"grossReturnTotal"`
+	MaxContracts           int        `json:"maxContracts"`
+	EntryDateAtBroker     *time.Time  `json:"entryDateAtBroker"`
+	EntryPriceAtBroker     float64    `json:"entryPriceAtBroker"`
+	ExitDateAtBroker      *time.Time  `json:"exitDateAtBroker"`
+	ExitPriceAtBroker      float64    `json:"exitPriceAtBroker"`
 }
 
 //-----------------------------------------------------------------------------
@@ -249,7 +250,7 @@ func (t Trade) String() string {
 		t.TradeType,
 		t.EntryDate.UTC(), t.EntryPrice, t.EntryLabel,
 		t.ExitDate.UTC(), t.ExitPrice, t.ExitLabel,
-		t.GrossReturn, t.MaxContracts)
+		t.GrossReturnTotal, t.MaxContracts)
 }
 
 //=============================================================================
@@ -258,7 +259,6 @@ type EquityBar struct {
 	TradeId     int64      `json:"tradeId"`
 	Date        time.Time  `json:"date"`
 	GrossReturn float64    `json:"grossReturn"`
-	Contracts   int        `json:"contracts"`
 }
 
 //=============================================================================

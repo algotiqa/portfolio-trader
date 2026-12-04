@@ -43,20 +43,21 @@ type TradingSystem struct {
 //=============================================================================
 
 type Trade struct {
-	TradeType          string       `json:"tradeType"`
-	EntryDate          *time.Time   `json:"entryDate"`
-	EntryPrice         float64      `json:"entryPrice"`
-	EntryLabel         string       `json:"entryLabel"`
-	ExitDate           *time.Time   `json:"exitDate"`
-	ExitPrice          float64      `json:"exitPrice"`
-	ExitLabel          string       `json:"exitLabel"`
-	GrossReturn        float64      `json:"grossReturn"`
-	MaxContracts       int          `json:"maxContracts"`
-	EntryDateAtBroker  *time.Time   `json:"entryDateAtBroker"`
-	EntryPriceAtBroker float64      `json:"entryPriceAtBroker"`
-	ExitDateAtBroker   *time.Time   `json:"exitDateAtBroker"`
-	ExitPriceAtBroker  float64      `json:"exitPriceAtBroker"`
-	EquityBars         []*EquityBar `json:"equityBars"`
+	TradeType              string       `json:"tradeType"`
+	EntryDate              *time.Time   `json:"entryDate"`
+	EntryPrice             float64      `json:"entryPrice"`
+	EntryLabel             string       `json:"entryLabel"`
+	ExitDate               *time.Time   `json:"exitDate"`
+	ExitPrice              float64      `json:"exitPrice"`
+	ExitLabel              string       `json:"exitLabel"`
+	GrossReturnPerContract float64      `json:"grossReturnPerContract"`
+	GrossReturnTotal       float64      `json:"grossReturnTotal"`
+	MaxContracts           int          `json:"maxContracts"`
+	EntryDateAtBroker      *time.Time   `json:"entryDateAtBroker"`
+	EntryPriceAtBroker     float64      `json:"entryPriceAtBroker"`
+	ExitDateAtBroker       *time.Time   `json:"exitDateAtBroker"`
+	ExitPriceAtBroker      float64      `json:"exitPriceAtBroker"`
+	EquityBars             []*EquityBar `json:"equityBars"`
 }
 
 //=============================================================================
@@ -78,7 +79,6 @@ type DailyReturn struct {
 type EquityBar struct {
 	Date        time.Time  `json:"date"`
 	GrossReturn float64    `json:"grossReturn"`
-	Contracts   int        `json:"contracts"`
 }
 
 //=============================================================================
@@ -123,19 +123,20 @@ func NewTradingSystem(ts *db.TradingSystem) *TradingSystem {
 
 func NewTrade(f *db.Trade) *Trade {
 	return &Trade{
-		TradeType         : f.TradeType,
-		EntryDate         : f.EntryDate,
-		EntryPrice        : f.EntryPrice,
-		EntryLabel        : f.EntryLabel,
-		ExitDate          : f.ExitDate,
-		ExitPrice         : f.ExitPrice,
-		ExitLabel         : f.ExitLabel,
-		GrossReturn       : f.GrossReturn,
-		MaxContracts      : f.MaxContracts,
-		EntryDateAtBroker : f.EntryDateAtBroker,
-		EntryPriceAtBroker: f.EntryPriceAtBroker,
-		ExitDateAtBroker  : f.ExitDateAtBroker,
-		ExitPriceAtBroker : f.ExitPriceAtBroker,
+		TradeType             : f.TradeType,
+		EntryDate             : f.EntryDate,
+		EntryPrice            : f.EntryPrice,
+		EntryLabel            : f.EntryLabel,
+		ExitDate              : f.ExitDate,
+		ExitPrice             : f.ExitPrice,
+		ExitLabel             : f.ExitLabel,
+		GrossReturnPerContract: f.GrossReturnPerContract,
+		GrossReturnTotal      : f.GrossReturnTotal,
+		MaxContracts          : f.MaxContracts,
+		EntryDateAtBroker     : f.EntryDateAtBroker,
+		EntryPriceAtBroker    : f.EntryPriceAtBroker,
+		ExitDateAtBroker      : f.ExitDateAtBroker,
+		ExitPriceAtBroker     : f.ExitPriceAtBroker,
 	}
 }
 
@@ -163,7 +164,6 @@ func NewEquityBar(eb *db.EquityBar) *EquityBar {
 	return &EquityBar{
 		Date       : eb.Date,
 		GrossReturn: eb.GrossReturn,
-		Contracts  : eb.Contracts,
 	}
 }
 

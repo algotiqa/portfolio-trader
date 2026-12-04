@@ -30,19 +30,17 @@ func NewAnalysisResponse() *AnalysisResponse {
 }
 
 //=============================================================================
+//--- GrossReturn & equities are per contract
 
 type Entry struct {
-	TradeType    string     `json:"tradeType"`
-	EntryDate    *time.Time `json:"entryDate"`
-	EntryLabel   string     `json:"entryLabel"`
-	ExitDate     *time.Time `json:"exitDate"`
-	ExitLabel    string     `json:"exitLabel"`
-	GrossReturn  float64    `json:"grossReturn"`
-	MaxContracts int        `json:"maxContracts"`
-
-	GrossEquity *EquityInfo  `json:"grossEquity"`
-	NetEquity   *EquityInfo  `json:"netEquity"`
-	Contracts   []int        `json:"contracts"`
+	TradeType    string       `json:"tradeType"`
+	EntryDate    *time.Time   `json:"entryDate"`
+	EntryLabel   string       `json:"entryLabel"`
+	ExitDate     *time.Time   `json:"exitDate"`
+	ExitLabel    string       `json:"exitLabel"`
+	GrossReturn  float64      `json:"grossReturn"`
+	GrossEquity  *EquityInfo  `json:"grossEquity"`
+	NetEquity    *EquityInfo  `json:"netEquity"`
 }
 
 //=============================================================================

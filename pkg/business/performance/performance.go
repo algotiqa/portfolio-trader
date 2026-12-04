@@ -294,17 +294,17 @@ func calcRolling(res *AnalysisResponse) {
 
 func updateRollingInfo(tr *db.Trade, ri *RollingInfo, costPerOper float64) {
 	ri.Trades.Total++
-	ri.GrossReturns.Total += tr.GrossReturn
-	ri.NetReturns  .Total += core.NetReturn(tr.GrossReturn, costPerOper)
+	ri.GrossReturns.Total += tr.GrossReturnPerContract
+	ri.NetReturns  .Total += core.NetReturn(tr.GrossReturnPerContract, costPerOper)
 
 	if tr.TradeType == db.TradeTypeLong {
 		ri.Trades.Long++
-		ri.GrossReturns.Long += tr.GrossReturn
-		ri.NetReturns  .Long += core.NetReturn(tr.GrossReturn, costPerOper)
+		ri.GrossReturns.Long += tr.GrossReturnPerContract
+		ri.NetReturns  .Long += core.NetReturn(tr.GrossReturnPerContract, costPerOper)
 	} else {
 		ri.Trades.Short++
-		ri.GrossReturns.Short += tr.GrossReturn
-		ri.NetReturns  .Short += core.NetReturn(tr.GrossReturn, costPerOper)
+		ri.GrossReturns.Short += tr.GrossReturnPerContract
+		ri.NetReturns  .Short += core.NetReturn(tr.GrossReturnPerContract, costPerOper)
 	}
 }
 

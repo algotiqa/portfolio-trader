@@ -207,20 +207,21 @@ func addTrades(tx *gorm.DB, id uint, list []*Trade) error {
 
 func convertTrade(id uint, t *Trade) *db.Trade {
 	return &db.Trade{
-		TradingSystemId   : id,
-		TradeType         : t.TradeType,
-		EntryDate         : t.EntryDate,
-		EntryPrice        : t.EntryPrice,
-		EntryLabel        : t.EntryLabel,
-		ExitDate          : t.ExitDate,
-		ExitPrice         : t.ExitPrice,
-		ExitLabel         : t.ExitLabel,
-		GrossReturn       : t.GrossReturn,
-		MaxContracts      : t.MaxContracts,
-		EntryDateAtBroker : t.EntryDateAtBroker,
-		EntryPriceAtBroker: t.EntryPriceAtBroker,
-		ExitDateAtBroker  : t.ExitDateAtBroker,
-		ExitPriceAtBroker : t.ExitPriceAtBroker,
+		TradingSystemId       : id,
+		TradeType             : t.TradeType,
+		EntryDate             : t.EntryDate,
+		EntryPrice            : t.EntryPrice,
+		EntryLabel            : t.EntryLabel,
+		ExitDate              : t.ExitDate,
+		ExitPrice             : t.ExitPrice,
+		ExitLabel             : t.ExitLabel,
+		GrossReturnPerContract: t.GrossReturnPerContract,
+		GrossReturnTotal      : t.GrossReturnTotal,
+		MaxContracts          : t.MaxContracts,
+		EntryDateAtBroker     : t.EntryDateAtBroker,
+		EntryPriceAtBroker    : t.EntryPriceAtBroker,
+		ExitDateAtBroker      : t.ExitDateAtBroker,
+		ExitPriceAtBroker     : t.ExitPriceAtBroker,
 	}
 }
 
@@ -231,7 +232,6 @@ func convertEquityBar(id int64, b *EquityBar) *db.EquityBar {
 		TradeId    : id,
 		Date       : b.Date,
 		GrossReturn: b.GrossReturn,
-		Contracts  : b.Contracts,
 	}
 }
 

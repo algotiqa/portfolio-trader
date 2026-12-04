@@ -43,19 +43,14 @@ func GetTradeAnalysis(ts *db.TradingSystem, trades *[]db.Trade, barMap map[int64
 
 func buildTradeInfo(tr *db.Trade, bars []*db.EquityBar, costPerOper float64) *Entry {
 
-	var grossEq   []float64
-	var netEq     []float64
-	var contracts []int
+	var grossEq  []float64
+	var netEq    []float64
 
 	for _, eb := range bars {
 		grossReturn := eb.GrossReturn
-		if eb.Contracts > 0 {
-			grossReturn /= float64(eb.Contracts)
-		}
 
 		grossEq   = append(grossEq,   grossReturn)
 		netEq     = append(netEq,     core.NetReturn(grossReturn, costPerOper))
-		contracts = append(contracts, eb.Contracts)
 	}
 
 	return &Entry{
@@ -64,11 +59,9 @@ func buildTradeInfo(tr *db.Trade, bars []*db.EquityBar, costPerOper float64) *En
 		EntryLabel  : tr.EntryLabel,
 		ExitDate    : tr.ExitDate,
 		ExitLabel   : tr.ExitLabel,
-		GrossReturn : tr.GrossReturn,
-		MaxContracts: tr.MaxContracts,
-		GrossEquity : buildEquity(grossEq, tr.GrossReturn, 0),
-		NetEquity   : buildEquity(  netEq, tr.GrossReturn,  costPerOper),
-		Contracts   : contracts,
+		GrossReturn : tr.GrossReturnPerContract,
+		GrossEquity : buildEquity(grossEq, tr.GrossReturnPerContract, 0),
+		NetEquity   : buildEquity(  netEq, tr.GrossReturnPerContract,  costPerOper),
 	}
 }
 

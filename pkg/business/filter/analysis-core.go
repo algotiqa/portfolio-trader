@@ -143,7 +143,7 @@ func calcSnapshot(ts *db.TradingSystem, tradeList *[]db.Trade) *criteria.Snapsho
 	}
 
 	for i, t := range *tradeList {
-		netProfit := core.NetReturn(t.GrossReturn, costPerOperat)
+		netProfit := core.NetReturn(t.GrossReturnPerContract, costPerOperat)
 		netEquity += netProfit
 
 		s.Time     [i] = *t.ExitDate

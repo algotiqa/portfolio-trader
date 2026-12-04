@@ -166,8 +166,8 @@ func updateLastStats(ts *db.TradingSystem, trades *[]db.Trade) {
 	//var netDrawdown   []float64
 
 	for _, trade := range *trades {
-		grossReturn += trade.GrossReturn
-		netReturn   += core.NetReturn(trade.GrossReturn, ts.CostPerOperation)
+		grossReturn += trade.GrossReturnPerContract
+		netReturn   += core.NetReturn(trade.GrossReturnPerContract, ts.CostPerOperation)
 		numTrades++
 
 		grossEquity = append(grossEquity, grossReturn)
@@ -286,7 +286,7 @@ func calcEquityTime(trades *[]db.Trade, lastDays int, costPerOper float64) ([]st
 
 	for _, trade := range *trades {
 		day := trade.ExitDate.Sub(startDate) / (time.Hour * 24)
-		values[day] += core.NetReturn(trade.GrossReturn, costPerOper)
+		values[day] += core.NetReturn(trade.GrossReturnPerContract, costPerOper)
 	}
 
 	for i := 1; i < len(values); i++ {
@@ -334,7 +334,7 @@ func calcEquityTrades(trades *[]db.Trade, costPerOper float64) ([]string, []floa
 	netProfit := 0.0
 
 	for i, trade := range *trades {
-		netProfit += core.NetReturn(trade.GrossReturn, costPerOper)
+		netProfit += core.NetReturn(trade.GrossReturnPerContract, costPerOper)
 
 		xAxis  = append(xAxis, strconv.Itoa(i+1))
 		values = append(values, netProfit)

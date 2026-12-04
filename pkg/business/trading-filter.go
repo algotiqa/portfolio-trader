@@ -100,7 +100,6 @@ func RunFilterAnalysis(tx *gorm.DB, c *auth.Context, tsId uint, far *filter.Anal
 
 	//--- Run analysis
 
-	core.NormalizeContracts(trades)
 	res := filter.RunAnalysis(ts, filters, trades, p, eval)
 	res.Baseline = baseline
 
@@ -150,7 +149,6 @@ func StartFilterOptimization(tx *gorm.DB, c *auth.Context, tsId uint, oreq *filt
 	}
 
 	c.Log.Info("StartFilterOptimization: Starting optimization", "tsId", ts.Id, "tsName", ts.Name)
-	core.NormalizeContracts(trades)
 	filter.StartOptimization(ts, trades, oreq, fromTime, p)
 
 	return nil

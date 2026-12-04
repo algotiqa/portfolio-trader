@@ -75,8 +75,6 @@ func ComputeMetrics(tx *gorm.DB, c *auth.Context, portfolioId string) (*PeriodMe
 //=============================================================================
 
 func computeMetrics(ts *db.TradingSystem, trades *[]db.Trade) *TradingSystemMetric {
-	core.NormalizeContracts(trades)
-
 	tsm := &TradingSystemMetric{
 		Name     : ts.Name,
 		Running  : ts.Running,

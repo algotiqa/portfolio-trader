@@ -85,10 +85,10 @@ type AnnualAggregate struct {
 func NewAggregate(tr *db.Trade, cost float64) *AnnualAggregate {
 	a := &AnnualAggregate{
 		Year         : tr.ExitDate.Year(),
-		GrossReturn  : tr.GrossReturn,
+		GrossReturn  : tr.GrossReturnPerContract,
 		GrossAvgTrade: 0,
 		GrossWinPerc : 0,
-		NetReturn    : core.NetReturn(tr.GrossReturn, cost),
+		NetReturn    : core.NetReturn(tr.GrossReturnPerContract, cost),
 		NetAvgTrade  : 0,
 		NetWinPerc   : 0,
 		Trades       : 1,
@@ -108,13 +108,13 @@ func NewAggregate(tr *db.Trade, cost float64) *AnnualAggregate {
 //-----------------------------------------------------------------------------
 
 func (a *AnnualAggregate) addTrade(tr *db.Trade, cost float64) {
-	netReturn := core.NetReturn(tr.GrossReturn, cost)
+	netReturn := core.NetReturn(tr.GrossReturnPerContract, cost)
 
-	a.GrossReturn += tr.GrossReturn
+	a.GrossReturn += tr.GrossReturnPerContract
 	a.NetReturn   += netReturn
 	a.Trades++
 
-	if tr.GrossReturn > 0 {
+	if tr.GrossReturnPerContract > 0 {
 		a.GrossWinPerc++
 	}
 

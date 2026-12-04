@@ -132,7 +132,7 @@ func GetReturns(trades *[]db.Trade, tradeType string, costPerOper float64, fromD
 	for _, t := range *trades {
 		if tradeType == db.TradeTypeAll || tradeType == t.TradeType {
 			if fromDate == nil || t.ExitDate.After(*fromDate) {
-				returns := NetReturn(t.GrossReturn, costPerOper)
+				returns := NetReturn(t.GrossReturnPerContract, costPerOper)
 				list = append(list, returns)
 			}
 		}
@@ -236,18 +236,6 @@ func CalcRiskForPosition(riskPerUnit db.RpuType, riskValue *float64, trades *[]d
 
 //=============================================================================
 
-func NormalizeContracts(list *[]db.Trade) {
-	for index := range *list {
-		t := &(*list)[index]
-
-		if t.MaxContracts > 0 {
-			t.GrossReturn /= float64(t.MaxContracts)
-		}
-	}
-}
-
-//=============================================================================
-
 func NetReturn(grossReturn float64, costPerOper float64) float64 {
 	return grossReturn - 2*costPerOper
 }
@@ -272,7 +260,7 @@ func CalcMetrics(trades *[]db.Trade, costPerOper float64, startDate *time.Time) 
 
 	for _, t := range *trades {
 		if startDate == nil || t.ExitDate.After(*startDate) {
-			netRet := NetReturn(t.GrossReturn, costPerOper)
+			netRet := NetReturn(t.GrossReturnPerContract, costPerOper)
 			netTotal += netRet
 			countTotal++
 			returns = append(returns, netRet)
