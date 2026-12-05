@@ -17,7 +17,8 @@ import (
 
 type AnalysisRequest struct {
 	core.SelectedPeriod
-	Timezone string `json:"timezone" binding:"required"`
+	Timezone     string `json:"timezone"     binding:"required"`
+	ReturnSource string `json:"returnSource" binding:"required"`
 }
 
 //=============================================================================

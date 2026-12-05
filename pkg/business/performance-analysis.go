@@ -21,7 +21,7 @@ import (
 
 //=============================================================================
 
-func RunPerformanceAnalysis(tx *gorm.DB, c *auth.Context, tsId uint, req *performance.AnalysisRequest) (*performance.AnalysisResponse, error) {
+func RunPerformanceAnalysis(tx *gorm.DB, c *auth.Context, tsId uint, areq *performance.AnalysisRequest) (*performance.AnalysisResponse, error) {
 
 	//--- Get trading system
 
@@ -32,15 +32,15 @@ func RunPerformanceAnalysis(tx *gorm.DB, c *auth.Context, tsId uint, req *perfor
 
 	//--- Get location of timezone to shift dates
 
-	loc, err := core.GetLocation(req.Timezone, ts)
+	loc, err := core.GetLocation(areq.Timezone, ts)
 	if err != nil {
-		c.Log.Error("RunPerformanceAnalysis: Bad timezone", "timezone", req.Timezone, "error", err)
+		c.Log.Error("RunPerformanceAnalysis: Bad timezone", "timezone", areq.Timezone, "error", err)
 		return nil, err
 	}
 
-	fromTime, toTime, err := core.CalcSelectedPeriod(&req.SelectedPeriod, loc)
+	fromTime, toTime, err := core.CalcSelectedPeriod(&areq.SelectedPeriod, loc)
 	if err != nil {
-		c.Log.Error("RunPerformanceAnalysis: Bad fromDate or toDate", "fromDate", req.FromDate, "toDate", req.ToDate, "error", err)
+		c.Log.Error("RunPerformanceAnalysis: Bad fromDate or toDate", "fromDate", areq.FromDate, "toDate", areq.ToDate, "error", err)
 		return nil, err
 	}
 
@@ -55,6 +55,11 @@ func RunPerformanceAnalysis(tx *gorm.DB, c *auth.Context, tsId uint, req *perfor
 		return nil, err
 	}
 	shiftLiveTimezone(livePeriods, loc)
+
+	trades, err = filterTrades(c, tx, ts, "RunPerformanceAnalysis", areq.ReturnSource, trades)
+	if err != nil {
+		return nil, err
+	}
 
 	res := performance.GetPerformanceAnalysis(ts, trades, livePeriods)
 

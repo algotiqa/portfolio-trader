@@ -16,7 +16,6 @@ import (
 
 	"github.com/algotiqa/core/auth"
 	"github.com/algotiqa/core/req"
-	"github.com/algotiqa/portfolio-trader/pkg/business/filter"
 	"github.com/algotiqa/portfolio-trader/pkg/business/position"
 	"github.com/algotiqa/portfolio-trader/pkg/business/position/model"
 	"github.com/algotiqa/portfolio-trader/pkg/core"
@@ -149,28 +148,9 @@ func StartPositionOptimization(tx *gorm.DB, c *auth.Context, tsId uint, oreq *po
 		return err
 	}
 
-	if oreq.RunConfig.ReturnSource == position.ReturnSourceFiltered {
-		c.Log.Info("StartPositionOptimization: Using filtered data", "tsId", ts.Id, "tsName", ts.Name)
-
-		//--- Get filter config
-
-		fil,errF := getTradingFilter(tx, tsId)
-		if errF != nil {
-			return errF
-		}
-
-		//--- Get portfolio
-
-		if ts.PortfolioId == nil || *ts.PortfolioId == 0 {
-			return req.NewBadRequestError("Trading system needs to be assigned to a portfolio")
-		}
-
-		p,errP := getPortfolio(tx, c, *ts.PortfolioId, "StartPositionOptimization")
-		if errP != nil {
-			return errP
-		}
-
-		trades = filter.GetFilteredTrades(ts, fil, trades, p)
+	trades, err = filterTrades(c, tx, ts, "StartPositionOptimization", oreq.RunConfig.ReturnSource, trades)
+    if err != nil {
+		return err
 	}
 
 	err = position.StartOptimization(ts, trades, oreq)

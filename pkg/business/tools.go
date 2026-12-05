@@ -14,6 +14,7 @@ import (
 	"github.com/algotiqa/core/req"
 	"github.com/algotiqa/portfolio-trader/pkg/business/filter"
 	"github.com/algotiqa/portfolio-trader/pkg/business/filter/model"
+	"github.com/algotiqa/portfolio-trader/pkg/business/position"
 	"github.com/algotiqa/portfolio-trader/pkg/db"
 	"gorm.io/gorm"
 )
@@ -54,6 +55,37 @@ func getTradingFilter(tx *gorm.DB, tsId uint) (*model.TradingFilter,error) {
 	}
 
 	return fil, nil
+}
+
+//=============================================================================
+
+func filterTrades(c *auth.Context, tx *gorm.DB, ts *db.TradingSystem, function string,
+				  returnSource string, trades *[]db.Trade) (*[]db.Trade, error) {
+	if returnSource == position.ReturnSourceFiltered {
+		c.Log.Info(function +": Using filtered data", "tsId", ts.Id, "tsName", ts.Name)
+
+		//--- Get filter config
+
+		fil,errF := getTradingFilter(tx, ts.Id)
+		if errF != nil {
+			return nil, errF
+		}
+
+		//--- Get portfolio
+
+		if ts.PortfolioId == nil || *ts.PortfolioId == 0 {
+			return nil, req.NewBadRequestError("Trading system needs to be assigned to a portfolio")
+		}
+
+		p,errP := getPortfolio(tx, c, *ts.PortfolioId, function)
+		if errP != nil {
+			return nil, errP
+		}
+
+		trades = filter.GetFilteredTrades(ts, fil, trades, p)
+	}
+
+	return trades, nil
 }
 
 //=============================================================================
