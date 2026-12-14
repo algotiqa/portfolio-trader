@@ -352,7 +352,7 @@ func (op *OptimizationProcess) executeSimulation(mod model.PositionModel, spec *
 	return &ExecutionResult{
 		InitialCapital       : spec.InitialCapital,
 		MedianFinalCapital   : stats.Median(finalCapitals),
-		MedianReturn         : stats.Median(returns),
+		MedianReturn         : core.Trunc2d(stats.Median(returns)),
 		MedianReturnOnAcc    : core.Trunc2d(stats.Median(returnOnAccs)),
 		MedianMaxDrawdownPerc: core.Trunc2d(stats.Median(maxDrawdPercs)),
 		MedianRetDrawdRatio  : core.Trunc2d(stats.Median(retDrawdRatios)),
