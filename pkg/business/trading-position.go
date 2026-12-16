@@ -60,18 +60,6 @@ func RunPositionAnalysis(tx *gorm.DB, c *auth.Context, tsId uint, par *position.
 		return nil, req.NewBadRequestError("Trading system needs to be assigned to a portfolio")
 	}
 
-	p,err := getPortfolio(tx, c, *ts.PortfolioId, "RunPositionAnalysis")
-	if err != nil {
-		return nil, err
-	}
-
-	//--- Get filter config
-
-	fil,err := getTradingFilter(tx, tsId)
-	if err != nil {
-		return nil, err
-	}
-
 	//--- Get position config
 
 	pos, err := db.GetTradingPositionByTsId(tx, tsId)
@@ -113,12 +101,12 @@ func RunPositionAnalysis(tx *gorm.DB, c *auth.Context, tsId uint, par *position.
 		return nil, err
 	}
 
-	trades, err := db.FindTradesByTsIdFromTime(tx, ts.Id, fromTime, toTime)
+	tradesUnf, tradesFil, err := getTradesWithFiltering(c, tx, ts, "RunPositionAnalysis", fromTime, toTime)
 	if err != nil {
 		return nil, err
 	}
 
-	return position.RunAnalysis(ts, curModel, selModel, trades, pos, fil, p)
+	return position.RunAnalysis(ts, curModel, selModel, tradesUnf, tradesFil, pos)
 }
 
 //=============================================================================
@@ -143,14 +131,15 @@ func StartPositionOptimization(tx *gorm.DB, c *auth.Context, tsId uint, oreq *po
 		return err
 	}
 
-	trades, err := db.FindTradesByTsIdFromTime(tx, ts.Id, fromTime, toTime)
+	tradesUnf, tradesFil, err := getTradesWithFiltering(c, tx, ts, "StartPositionOptimization", fromTime, toTime)
 	if err != nil {
 		return err
 	}
 
-	trades, err = filterTrades(c, tx, ts, "StartPositionOptimization", oreq.RunConfig.ReturnSource, trades)
-    if err != nil {
-		return err
+	trades := tradesUnf
+
+    if oreq.RunConfig.ReturnSource == position.ReturnSourceFiltered {
+		trades = tradesFil
 	}
 
 	err = position.StartOptimization(ts, trades, oreq)

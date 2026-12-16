@@ -14,6 +14,7 @@ import (
 
 	"github.com/algotiqa/core/auth"
 	"github.com/algotiqa/portfolio-trader/pkg/business/performance"
+	"github.com/algotiqa/portfolio-trader/pkg/business/position"
 	"github.com/algotiqa/portfolio-trader/pkg/core"
 	"github.com/algotiqa/portfolio-trader/pkg/db"
 	"gorm.io/gorm"
@@ -44,22 +45,23 @@ func RunPerformanceAnalysis(tx *gorm.DB, c *auth.Context, tsId uint, areq *perfo
 		return nil, err
 	}
 
-	trades, err := db.FindTradesByTsIdFromTime(tx, ts.Id, fromTime, toTime)
-	if err != nil {
-		return nil, err
-	}
-	shiftTradesTimezone(trades, loc)
-
 	livePeriods, err := db.FindLivePeriodsByTradingSystemId(tx, ts.Id)
 	if err != nil {
 		return nil, err
 	}
 	shiftLiveTimezone(livePeriods, loc)
 
-	trades, err = filterTrades(c, tx, ts, "RunPerformanceAnalysis", areq.ReturnSource, trades)
+	tradesUnf, tradesFil, err := getTradesWithFiltering(c, tx, ts, "RunPerformanceAnalysis", fromTime, toTime)
 	if err != nil {
 		return nil, err
 	}
+
+	trades := tradesUnf
+
+	if areq.ReturnSource == position.ReturnSourceFiltered {
+		trades = tradesFil
+	}
+	shiftTradesTimezone(trades, loc)
 
 	res := performance.GetPerformanceAnalysis(ts, trades, livePeriods)
 

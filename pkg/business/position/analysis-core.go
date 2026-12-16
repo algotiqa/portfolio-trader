@@ -14,8 +14,6 @@ import (
 	"time"
 
 	"github.com/algotiqa/core/req"
-	"github.com/algotiqa/portfolio-trader/pkg/business/filter"
-	modelf "github.com/algotiqa/portfolio-trader/pkg/business/filter/model"
 	"github.com/algotiqa/portfolio-trader/pkg/business/position/model"
 	"github.com/algotiqa/portfolio-trader/pkg/core"
 	"github.com/algotiqa/portfolio-trader/pkg/db"
@@ -34,8 +32,8 @@ const AtrMaxBackDays = 5
 //===
 //=============================================================================
 
-func RunAnalysis(ts *db.TradingSystem, curModel, selModel model.PositionModel, trades *[]db.Trade,
-				 pos *db.TradingPosition, fil *modelf.TradingFilter, p *db.Portfolio) (*AnalysisResponse,error) {
+func RunAnalysis(ts *db.TradingSystem, curModel, selModel model.PositionModel,
+				 tradesUnf *[]db.Trade, tradesFil *[]db.Trade, pos *db.TradingPosition) (*AnalysisResponse,error) {
 	res := &AnalysisResponse{}
 	res.TradingSystem = buildTradingSystem(ts)
 	res.Params        = extractParameters(pos)
@@ -47,14 +45,12 @@ func RunAnalysis(ts *db.TradingSystem, curModel, selModel model.PositionModel, t
 		res.UsedMargin = *pos.MarginOverride
 	}
 
-	unfiltered,err := calcAnalysisResultSet(ts, curModel, selModel, trades, pos, res)
+	unfiltered,err := calcAnalysisResultSet(ts, curModel, selModel, tradesUnf, pos, res)
 	if err != nil {
 		return nil, err
 	}
 
-	trades = filter.GetFilteredTrades(ts, fil, trades, p)
-
-	filtered,err := calcAnalysisResultSet(ts, curModel, selModel, trades, pos, res)
+	filtered,err := calcAnalysisResultSet(ts, curModel, selModel, tradesFil, pos, res)
 	if err != nil {
 		return nil, err
 	}

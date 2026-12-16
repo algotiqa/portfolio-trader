@@ -10,11 +10,12 @@
 package business
 
 import (
+	"time"
+
 	"github.com/algotiqa/core/auth"
 	"github.com/algotiqa/core/req"
 	"github.com/algotiqa/portfolio-trader/pkg/business/filter"
 	"github.com/algotiqa/portfolio-trader/pkg/business/filter/model"
-	"github.com/algotiqa/portfolio-trader/pkg/business/position"
 	"github.com/algotiqa/portfolio-trader/pkg/db"
 	"gorm.io/gorm"
 )
@@ -59,33 +60,68 @@ func getTradingFilter(tx *gorm.DB, tsId uint) (*model.TradingFilter,error) {
 
 //=============================================================================
 
-func filterTrades(c *auth.Context, tx *gorm.DB, ts *db.TradingSystem, function string,
-				  returnSource string, trades *[]db.Trade) (*[]db.Trade, error) {
-	if returnSource == position.ReturnSourceFiltered {
-		c.Log.Info(function +": Using filtered data", "tsId", ts.Id, "tsName", ts.Name)
+func getTradesWithFiltering(c *auth.Context, tx *gorm.DB, ts *db.TradingSystem, function string,
+							fromTime, toTime *time.Time) (*[]db.Trade, *[]db.Trade, error) {
 
-		//--- Get filter config
+	//--- Note: fromTime is always nil here because we are using filtering.
+	//--- fromTime will be used later to remove filtered trades outside the selected period
 
-		fil,errF := getTradingFilter(tx, ts.Id)
-		if errF != nil {
-			return nil, errF
-		}
-
-		//--- Get portfolio
-
-		if ts.PortfolioId == nil || *ts.PortfolioId == 0 {
-			return nil, req.NewBadRequestError("Trading system needs to be assigned to a portfolio")
-		}
-
-		p,errP := getPortfolio(tx, c, *ts.PortfolioId, function)
-		if errP != nil {
-			return nil, errP
-		}
-
-		trades = filter.GetFilteredTrades(ts, fil, trades, p)
+	trades, err := db.FindTradesByTsIdFromTime(tx, ts.Id, nil, toTime)
+	if err != nil {
+		return nil, nil, err
 	}
 
-	return trades, nil
+	//--- Get filter config
+
+	fil,errF := getTradingFilter(tx, ts.Id)
+	if errF != nil {
+		return nil, nil, errF
+	}
+
+	//--- Get portfolio
+
+	if ts.PortfolioId == nil || *ts.PortfolioId == 0 {
+		return nil, nil, req.NewBadRequestError("Trading system needs to be assigned to a portfolio")
+	}
+
+	p,errP := getPortfolio(tx, c, *ts.PortfolioId, function)
+	if errP != nil {
+		return nil, nil, errP
+	}
+
+	//--- Calc unfiltered list
+
+	var tradesUnf []db.Trade
+
+	if fromTime == nil {
+		tradesUnf = *trades
+	} else {
+		for _, t := range *trades {
+			if t.ExitDate.After(*fromTime) {
+				tradesUnf = append(tradesUnf, t)
+			}
+		}
+	}
+
+	//--- Calc filtered list
+
+	trades = filter.GetFilteredTrades(ts, fil, trades, p)
+
+	var tradesFil []db.Trade
+
+	if trades != nil {
+		if fromTime == nil {
+			tradesFil = *trades
+		} else {
+			for _, t := range *trades {
+				if t.ExitDate.After(*fromTime) {
+					tradesFil = append(tradesFil, t)
+				}
+			}
+		}
+	}
+
+	return &tradesUnf, &tradesFil, nil
 }
 
 //=============================================================================
