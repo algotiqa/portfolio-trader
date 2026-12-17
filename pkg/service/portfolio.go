@@ -18,6 +18,27 @@ import (
 
 //=============================================================================
 
+func getPortfolios(c *auth.Context) {
+	filter := map[string]any{}
+	offset, limit, err := c.GetPagingParams()
+
+	if err == nil {
+        err = dbms.RunInTransaction(func(tx *gorm.DB) error {
+            list, terr := business.GetPortfolios(tx, c, filter, offset, limit)
+
+            if terr != nil {
+                return terr
+            }
+
+            return c.ReturnList(list, offset, limit, len(*list))
+        })
+	}
+
+	c.ReturnError(err)
+}
+
+//=============================================================================
+
 func getAssignableTradingSystems(c *auth.Context) {
 	id, err := c.GetIdFromUrl()
 

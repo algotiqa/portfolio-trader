@@ -18,6 +18,19 @@ import (
 
 //=============================================================================
 
+func GetPortfolios(tx *gorm.DB, filter map[string]any, offset int, limit int) (*[]Portfolio, error) {
+	var list []Portfolio
+	res := tx.Where(filter).Offset(offset).Limit(limit).Find(&list)
+
+	if res.Error != nil {
+		return nil, req.NewServerErrorByError(res.Error)
+	}
+
+	return &list, nil
+}
+
+//=============================================================================
+
 func GetPortfolioById(tx *gorm.DB, id uint) (*Portfolio, error) {
 	var list []Portfolio
 	res := tx.Find(&list, id)

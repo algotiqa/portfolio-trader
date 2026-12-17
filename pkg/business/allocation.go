@@ -28,7 +28,8 @@ import (
 //=============================================================================
 
 type AllocationSpec struct {
-	PortfolioId uint `json:"portfolioId"`
+	PortfolioId uint    `json:"portfolioId"`
+	Capital     float64 `json:"capital" binding:"min=0,max=9999999999"`
 }
 
 //=============================================================================
@@ -105,7 +106,7 @@ func AddAllocation(tx *gorm.DB, c *auth.Context, as *AllocationSpec) (*db.Alloca
 		AccountPerc       : p.AccountPerc,
 		MaxMarginPerc     : p.MaxMarginPerc,
 		CorrelationPeriod : p.CorrelationPeriod,
-		AccountCapital    : p.AccountCurrentCapital,
+		AccountCapital    : as.Capital,
 		Status            : db.AllocStatusWaiting,
 	}
 
