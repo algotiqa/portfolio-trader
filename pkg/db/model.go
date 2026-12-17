@@ -320,6 +320,7 @@ const (
 
 type Allocation struct {
 	Id                uint        `json:"id" gorm:"primaryKey"`
+	Username          string      `json:"username"`
 	PortfolioId       uint        `json:"portfolioId"`
 	RunDate           time.Time   `json:"runDate"`
 	RunType           RunType     `json:"runType"`

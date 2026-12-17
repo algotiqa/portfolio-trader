@@ -63,3 +63,9 @@ func UpdateAllocation(tx *gorm.DB, a *Allocation) error {
 }
 
 //=============================================================================
+
+func DeleteAllocations(tx *gorm.DB, username string, ids []uint) error {
+	return tx.Delete(&Allocation{}, "username = ? AND id IN ?", username, ids).Error
+}
+
+//=============================================================================

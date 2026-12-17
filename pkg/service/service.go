@@ -62,6 +62,7 @@ func Init(router *gin.Engine, cfg *app.Config, logger *slog.Logger) {
 
 	router.GET   ("/api/portfolio/v1/allocations",                               ctrl.Secure(getAllocations,                      roles.Admin_User_Service))
 	router.POST  ("/api/portfolio/v1/allocations",                               ctrl.Secure(addAllocation,                       roles.Admin_User_Service))
+	router.DELETE("/api/portfolio/v1/allocations",                               ctrl.Secure(deleteAllocations,                   roles.Admin_User))
 	router.GET   ("/api/portfolio/v1/allocations/:id",                           ctrl.Secure(getAllocationById,                   roles.Admin_User_Service))
 	router.GET   ("/api/portfolio/v1/dashboard/summary",                         ctrl.Secure(getDashboardSummary,                 roles.Admin_User_Service))
 

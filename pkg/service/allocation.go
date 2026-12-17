@@ -12,6 +12,7 @@ package service
 import (
 	"github.com/algotiqa/core/auth"
 	"github.com/algotiqa/core/dbms"
+	"github.com/algotiqa/core/req"
 	"github.com/algotiqa/portfolio-trader/pkg/business"
 	"gorm.io/gorm"
 )
@@ -84,6 +85,39 @@ func addAllocation(c *auth.Context) {
 	}
 
 	c.ReturnError(err)
+}
+
+//=============================================================================
+
+func deleteAllocations(c *auth.Context) {
+	ids, err := getAllocationIds(c)
+	if err == nil {
+		err = dbms.RunInTransaction(func(tx *gorm.DB) error {
+			return business.DeleteAllocations(tx, c, ids)
+		})
+	}
+
+	c.ReturnError(err)
+}
+
+//=============================================================================
+//===
+//=== Private functions
+//===
+//=============================================================================
+
+func getAllocationIds(c *auth.Context) ([]uint, error) {
+	ids, err := c.GetIdsFromUrl()
+
+	if err != nil {
+		return nil, err
+	}
+
+	if len(ids) == 0 {
+		return nil, req.NewBadRequestError("Parameter 'id' is missing or empty")
+	}
+
+	return ids, nil
 }
 
 //=============================================================================

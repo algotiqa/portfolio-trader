@@ -100,6 +100,7 @@ func AddAllocation(tx *gorm.DB, c *auth.Context, as *AllocationSpec) (*db.Alloca
 	}
 
 	a := db.Allocation{
+		Username          : c.Session.Username,
 		PortfolioId       : as.PortfolioId,
 		RunDate           : time.Now(),
 		RunType           : db.RunTypeManual,
@@ -118,6 +119,12 @@ func AddAllocation(tx *gorm.DB, c *auth.Context, as *AllocationSpec) (*db.Alloca
 	err = sendAllocationMessage(tx, c, &a)
 
 	return &a, err
+}
+
+//=============================================================================
+
+func DeleteAllocations(tx *gorm.DB, c *auth.Context, ids []uint) error {
+	return db.DeleteAllocations(tx, c.Session.Username, ids)
 }
 
 //=============================================================================
