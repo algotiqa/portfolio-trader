@@ -57,7 +57,8 @@ type TradingSystemInfo struct {
 	system        *db.TradingSystem
 	filter        *db.TradingFilter
 	position      *db.TradingPosition
-	trades        *[]db.Trade
+	unfTrades     *[]db.Trade
+	filTrades     *[]db.Trade
 	returns       *[]db.DailyReturn
 	healthy       bool
 	filterPassed  bool
@@ -66,13 +67,14 @@ type TradingSystemInfo struct {
 //=============================================================================
 
 func NewTradingSystemInfo(ts *db.TradingSystem, tsf *db.TradingFilter, tsp *db.TradingPosition,
-						  trades *[]db.Trade, returns *[]db.DailyReturn) *TradingSystemInfo {
+						  unfTrades, filTrades *[]db.Trade, returns *[]db.DailyReturn) *TradingSystemInfo {
 	return &TradingSystemInfo{
-		system      : ts,
-		filter      : tsf,
-		position    : tsp,
-		trades      : trades,
-		returns     : returns,
+		system    : ts,
+		filter    : tsf,
+		position  : tsp,
+		unfTrades : unfTrades,
+		filTrades : filTrades,
+		returns   : returns,
 	}
 }
 

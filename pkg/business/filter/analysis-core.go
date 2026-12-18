@@ -48,6 +48,46 @@ func CalcActivation(ts *db.TradingSystem, filter *model.TradingFilter, list *[]d
 
 //=============================================================================
 
+func BuildFilteredTrades(ts *db.TradingSystem, allTrades *[]db.Trade, fromTime *time.Time,
+	fil *model.TradingFilter, p *db.Portfolio) (*[]db.Trade, *[]db.Trade) {
+
+	//--- Calc unfiltered list
+
+	var tradesUnf []db.Trade
+
+	if fromTime == nil {
+		tradesUnf = *allTrades
+	} else {
+		for _, t := range *allTrades {
+			if t.ExitDate.After(*fromTime) {
+				tradesUnf = append(tradesUnf, t)
+			}
+		}
+	}
+
+	//--- Calc filtered list
+
+	allTrades = GetFilteredTrades(ts, fil, allTrades, p)
+
+	var tradesFil []db.Trade
+
+	if allTrades != nil {
+		if fromTime == nil {
+			tradesFil = *allTrades
+		} else {
+			for _, t := range *allTrades {
+				if t.ExitDate.After(*fromTime) {
+					tradesFil = append(tradesFil, t)
+				}
+			}
+		}
+	}
+
+	return &tradesUnf, &tradesFil
+}
+
+//=============================================================================
+
 func GetFilteredTrades(ts *db.TradingSystem, filter *model.TradingFilter, list *[]db.Trade, p *db.Portfolio) *[]db.Trade {
 	if len(*list) == 0 {
 		return nil

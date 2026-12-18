@@ -89,39 +89,8 @@ func getTradesWithFiltering(c *auth.Context, tx *gorm.DB, ts *db.TradingSystem, 
 		return nil, nil, errP
 	}
 
-	//--- Calc unfiltered list
-
-	var tradesUnf []db.Trade
-
-	if fromTime == nil {
-		tradesUnf = *trades
-	} else {
-		for _, t := range *trades {
-			if t.ExitDate.After(*fromTime) {
-				tradesUnf = append(tradesUnf, t)
-			}
-		}
-	}
-
-	//--- Calc filtered list
-
-	trades = filter.GetFilteredTrades(ts, fil, trades, p)
-
-	var tradesFil []db.Trade
-
-	if trades != nil {
-		if fromTime == nil {
-			tradesFil = *trades
-		} else {
-			for _, t := range *trades {
-				if t.ExitDate.After(*fromTime) {
-					tradesFil = append(tradesFil, t)
-				}
-			}
-		}
-	}
-
-	return &tradesUnf, &tradesFil, nil
+	unfTrades, filTrades := filter.BuildFilteredTrades(ts, trades, fromTime, fil, p)
+	return unfTrades, filTrades, nil
 }
 
 //=============================================================================

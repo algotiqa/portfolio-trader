@@ -16,15 +16,11 @@ import (
 	"github.com/algotiqa/core/dbms"
 	"github.com/algotiqa/portfolio-trader/pkg/business/allocation"
 	"github.com/algotiqa/portfolio-trader/pkg/business/allocation/builder"
+	"github.com/algotiqa/portfolio-trader/pkg/business/filter"
 	"github.com/algotiqa/portfolio-trader/pkg/db"
 	"github.com/algotiqa/types"
 	"gorm.io/gorm"
 )
-
-//=============================================================================
-
-// TradeYears Start taking trades from 5 years ago
-const TradeYears = 50
 
 //=============================================================================
 
@@ -43,7 +39,6 @@ func calcAllocation(a *db.Allocation) error {
 func retrieveInfo(a *db.Allocation) (*allocation.Job,error) {
 	var job = allocation.NewJob(buildSpec(a))
 
-	fromTrade  := time.Now().AddDate(-TradeYears,0,0)
 	fromReturn := time.Now().AddDate(0, 0, -a.CorrelationPeriod)
 	fromRetDate:= types.ToDate(&fromReturn)
 
@@ -68,7 +63,7 @@ func retrieveInfo(a *db.Allocation) (*allocation.Job,error) {
 		tsList,errx = db.GetTradingSystems(tx, filt, 0, 5000)
 		if errx == nil {
 			for _,ts := range *tsList {
-				trades,errt := db.FindTradesByTsIdFromTime(tx, ts.Id, &fromTrade, nil)
+				allTrades,errt := db.FindTradesByTsIdFromTime(tx, ts.Id, nil, nil)
 				if errt != nil {
 					return errt
 				}
@@ -83,12 +78,19 @@ func retrieveInfo(a *db.Allocation) (*allocation.Job,error) {
 					return errf
 				}
 
+				fil,errc := filter.ConvertFromDbFilter(tsf)
+				if errc != nil {
+					return errc
+				}
+
 				tsp,errp := db.GetTradingPositionByTsId(tx, ts.Id)
 				if errp != nil {
 					return errp
 				}
 
-				tsi := allocation.NewTradingSystemInfo(&ts, tsf, tsp, trades, returns)
+				unfTrades, filTrades := filter.BuildFilteredTrades(&ts, allTrades, nil, fil, p)
+
+				tsi := allocation.NewTradingSystemInfo(&ts, tsf, tsp, unfTrades, filTrades, returns)
 				job.AddTradingSystem(tsi)
 			}
 
@@ -109,7 +111,6 @@ func buildSpec(a *db.Allocation) *allocation.JobSpec {
 		AccountCapital: a.AccountCapital,
 		AccountPerc   : a.AccountPerc,
 		MaxMarginPerc : a.MaxMarginPerc,
-		TradeYears    : TradeYears,
 	}
 }
 

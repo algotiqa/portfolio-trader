@@ -37,7 +37,8 @@ func (j *Job) BuildPortfolioAllocation() *Report {
 		survivors      = j.setupProcess(activeSystems)
 
 		j.log(LogLevelInfo, "Healthy systems passing the filter: %v/%v", len(activeSystems), len(j.tradingSystems))
-		j.log(LogLevelInfo, "Available capital: %v %v", j.portfolio.AvailableCapital(), j.portfolio.AccountCurrencyCode)
+		j.log(LogLevelInfo, "Account capital is: %v %v", j.spec.AccountCapital, j.portfolio.AccountCurrencyCode)
+		j.log(LogLevelInfo, "Using only %v%% of it, the available capital is: %v %v", j.spec.AccountPerc, j.availableCapital(), j.portfolio.AccountCurrencyCode)
 
 		for {
 			if len(survivors) == 0 {
@@ -79,7 +80,7 @@ func (j *Job) calcFilterOutcomes() []*TradingSystemInfo {
 					j.log(LogLevelError, "Error converting filter to db filter: %v", err.Error())
 					tsi.filterPassed = false
 				} else {
-					tsi.filterPassed = filter.CalcActivation(tsi.system, filt, tsi.trades, j.portfolio)
+					tsi.filterPassed = filter.CalcActivation(tsi.system, filt, tsi.unfTrades, j.portfolio)
 
 					//TODO: Add filter details
 					j.addFilter(tsi, tsi.filterPassed, "")
@@ -108,7 +109,7 @@ func (j *Job) setupProcess(activeSystems []*TradingSystemInfo) []*SystemPosition
 			continue
 		}
 
-		risk,err := core.CalcRiskForPosition(pos.RiskPerUnit, pos.RiskValue, tsi.trades, tsi.system.CostPerOperation)
+		risk,err := core.CalcRiskForPosition(pos.RiskPerUnit, pos.RiskValue, tsi.filTrades, tsi.system.CostPerOperation)
 		if err != nil {
 			j.addExcludedSystem(tsi, "Cannot detect risk for '%v'"+ tsi.system.Name +" ("+err.Error()+")")
 			continue
@@ -224,8 +225,8 @@ func (j *Job) calcPosition(activeSystems []*SystemPosition) []*SystemPosition {
 		tsi := sp.tsi
 
 		snapshot := &model.TradingSnapshot{
-			InitialCapital: p.AvailableCapital(),
-			CurrentCapital: p.AvailableCapital(),
+			InitialCapital: j.availableCapital(),
+			CurrentCapital: j.availableCapital(),
 			RiskValue     : sp.Risk,
 			AtrValue      : sp.AtrValue,
 			PointValue    : sp.tsi.system.PointValue,
@@ -359,6 +360,12 @@ func (j *Job) buildSystemActions() []*SystemAction {
 	}
 
 	return list
+}
+
+//=============================================================================
+
+func (j *Job) availableCapital() float64 {
+	return j.spec.AccountCapital * j.spec.AccountPerc / 100
 }
 
 //=============================================================================
