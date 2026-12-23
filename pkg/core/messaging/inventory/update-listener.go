@@ -134,6 +134,11 @@ func setTradingSystem(tsm *TradingSystemMessage, create bool) bool {
 		ts.InSampleTo         = tsm.TradingSystem.InSampleTo
 		ts.EngineCode         = tsm.TradingSystem.EngineCode
 		ts.Trading            = tsm.TradingSystem.Finalized
+		ts.SamplingType       = db.SamplingTypeRealtime
+
+		if ts.EngineCode == db.EngineCodeExternal {
+			ts.SamplingType = db.SamplingTypeWeekly
+		}
 
 		err = db.UpdateTradingSystem(tx, ts)
 
