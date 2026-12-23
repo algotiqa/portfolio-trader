@@ -51,7 +51,7 @@ func RunPerformanceAnalysis(tx *gorm.DB, c *auth.Context, tsId uint, areq *perfo
 	}
 	shiftLiveTimezone(livePeriods, loc)
 
-	tradesUnf, tradesFil, err := getTradesWithFiltering(c, tx, ts, "RunPerformanceAnalysis", fromTime, toTime)
+	tradesUnf, tradesFil, err := getTradesWithFiltering(tx, ts, fromTime, toTime)
 	if err != nil {
 		return nil, err
 	}

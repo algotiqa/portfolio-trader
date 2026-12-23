@@ -101,7 +101,7 @@ func RunPositionAnalysis(tx *gorm.DB, c *auth.Context, tsId uint, par *position.
 		return nil, err
 	}
 
-	tradesUnf, tradesFil, err := getTradesWithFiltering(c, tx, ts, "RunPositionAnalysis", fromTime, toTime)
+	tradesUnf, tradesFil, err := getTradesWithFiltering(tx, ts, fromTime, toTime)
 	if err != nil {
 		return nil, err
 	}
@@ -131,7 +131,7 @@ func StartPositionOptimization(tx *gorm.DB, c *auth.Context, tsId uint, oreq *po
 		return err
 	}
 
-	tradesUnf, tradesFil, err := getTradesWithFiltering(c, tx, ts, "StartPositionOptimization", fromTime, toTime)
+	tradesUnf, tradesFil, err := getTradesWithFiltering(tx, ts, fromTime, toTime)
 	if err != nil {
 		return err
 	}

@@ -24,20 +24,21 @@ import (
 //=============================================================================
 
 type AnalysisResponse struct {
-	TradingSystem    TradingSystem       `json:"tradingSystem"`
-	Filter          *model.TradingFilter `json:"filter"`
-	Baseline        *model.TradingFilter `json:"baseline"`
-	Summary          Summary             `json:"summary"`
-	Equities         Equities            `json:"equities"`
-	Outcomes        *Outcomes            `json:"outcomes"`
-	Portfolio       *db.Portfolio        `json:"portfolio"`
+	TradingSystem  TradingSystem        `json:"tradingSystem"`
+	Filter         *model.TradingFilter `json:"filter"`
+	Baseline       *model.TradingFilter `json:"baseline"`
+	Summary        Summary              `json:"summary"`
+	Equities       Equities             `json:"equities"`
+	Outcomes       *Outcomes            `json:"outcomes"`
 }
 
 //=============================================================================
 
 type TradingSystem struct {
-	Id   uint   `json:"id"`
-	Name string `json:"name"`
+	Id           uint               `json:"id"`
+	Name         string             `json:"name"`
+	SamplingType db.SamplingType    `json:"samplingType"`
+	EngineCode   db.EngineCode      `json:"engineCode"`
 }
 
 //=============================================================================

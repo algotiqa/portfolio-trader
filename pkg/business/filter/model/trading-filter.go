@@ -9,7 +9,9 @@
 
 package model
 
-import "github.com/algotiqa/portfolio-trader/pkg/business/filter/criteria"
+import (
+	"github.com/algotiqa/portfolio-trader/pkg/business/filter/criteria"
+)
 
 //=============================================================================
 //===
@@ -26,7 +28,7 @@ type TradingFilter struct {
 
 func NewTradingFilter() *TradingFilter {
 	return &TradingFilter{
-		Activation  : FilterConfig{
+		Activation: FilterConfig{
 			CombinationMode: CombinationModeAll,
 		},
 		Deactivation: FilterConfig{

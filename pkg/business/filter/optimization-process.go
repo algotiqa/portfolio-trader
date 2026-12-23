@@ -38,7 +38,6 @@ type OptimizationProcess struct {
 	info            *OptimizationInfo
 	fitnessFunction FitnessFunction
 	fromTime        *time.Time
-	portfolio       *db.Portfolio
 	stopping        bool
 	workers         core.WorkerPool
 }
@@ -122,7 +121,7 @@ func (op *OptimizationProcess) RunAnalysis(filter *model.TradingFilter) (float64
 		return 0, false
 	}
 
-	sum := RunAnalysis(op.ts, filter, op.trades, op.portfolio, eval).Summary
+	sum := RunAnalysis(op.ts, filter, op.trades, eval, op.ts.SamplingType).Summary
 	run := op.createRun(filter, &sum)
 	op.info.addResult(run)						//	<-- protected
 
@@ -167,7 +166,7 @@ func (op *OptimizationProcess) calcBaseValue() (float64,error) {
 		return 0, err
 	}
 
-	sum := RunAnalysis(op.ts, baseline, op.trades, op.portfolio, eval).Summary
+	sum := RunAnalysis(op.ts, baseline, op.trades, eval, op.ts.SamplingType).Summary
 	run := op.createRun(baseline, &sum)
 
 	return run.FitnessValue, nil

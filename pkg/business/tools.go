@@ -60,8 +60,7 @@ func getTradingFilter(tx *gorm.DB, tsId uint) (*model.TradingFilter,error) {
 
 //=============================================================================
 
-func getTradesWithFiltering(c *auth.Context, tx *gorm.DB, ts *db.TradingSystem, function string,
-							fromTime, toTime *time.Time) (*[]db.Trade, *[]db.Trade, error) {
+func getTradesWithFiltering(tx *gorm.DB, ts *db.TradingSystem, fromTime, toTime *time.Time) (*[]db.Trade, *[]db.Trade, error) {
 
 	//--- Note: fromTime is always nil here because we are using filtering.
 	//--- fromTime will be used later to remove filtered trades outside the selected period
@@ -84,12 +83,7 @@ func getTradesWithFiltering(c *auth.Context, tx *gorm.DB, ts *db.TradingSystem, 
 		return nil, nil, req.NewBadRequestError("Trading system needs to be assigned to a portfolio")
 	}
 
-	p,errP := getPortfolio(tx, c, *ts.PortfolioId, function)
-	if errP != nil {
-		return nil, nil, errP
-	}
-
-	unfTrades, filTrades := filter.BuildFilteredTrades(ts, trades, fromTime, fil, p)
+	unfTrades, filTrades := filter.BuildFilteredTrades(ts, trades, fromTime, fil)
 	return unfTrades, filTrades, nil
 }
 

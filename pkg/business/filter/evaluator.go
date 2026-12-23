@@ -10,6 +10,7 @@
 package filter
 
 import (
+	"github.com/algotiqa/core/req"
 	"github.com/algotiqa/portfolio-trader/pkg/business/filter/criteria"
 	"github.com/algotiqa/portfolio-trader/pkg/business/filter/model"
 	"github.com/algotiqa/portfolio-trader/pkg/db"
@@ -28,6 +29,10 @@ type Evaluator struct {
 //=============================================================================
 
 func NewEvaluator(f *model.TradingFilter) (*Evaluator,error) {
+	if f == nil {
+    	return nil, req.NewBadRequestError("Missing filter configuration")
+	}
+
 	activComb, err := NewCombiner(&f.Activation, criteria.RunModeActivation)
 	if err != nil {
 		return nil, err
@@ -46,12 +51,12 @@ func NewEvaluator(f *model.TradingFilter) (*Evaluator,error) {
 
 //=============================================================================
 
-func (e *Evaluator) Eval(s *criteria.Snapshot, p *db.Portfolio) {
+func (e *Evaluator) Eval(s *criteria.Snapshot, sampling db.SamplingType) {
 	e.activCombiner.Eval(s)
 	e.deactCombiner.Eval(s)
 	e.combineOutcomes()
 
-	sampler := NewPeriodicSampler(p)
+	sampler := NewPeriodicSampler(sampling)
 	e.sampledFinal, e.finalActivation = sampler.Sample(s.Time, e.combinedFinal)
 }
 

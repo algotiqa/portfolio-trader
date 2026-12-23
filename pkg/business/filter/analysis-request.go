@@ -12,7 +12,19 @@ package filter
 import (
 	"github.com/algotiqa/portfolio-trader/pkg/business/filter/model"
 	"github.com/algotiqa/portfolio-trader/pkg/core"
+	"github.com/algotiqa/portfolio-trader/pkg/db"
 )
+
+//=============================================================================
+//===
+//=== SetFilterRequest
+//===
+//=============================================================================
+
+type SetFilterRequest struct {
+	SamplingType db.SamplingType       `json:"samplingType"`
+	Filter       *model.TradingFilter  `json:"filter"`
+}
 
 //=============================================================================
 //===
@@ -21,8 +33,9 @@ import (
 //=============================================================================
 
 type AnalysisRequest struct {
-	Period  core.SelectedPeriod   `json:"period"`
-	Filter  *model.TradingFilter  `json:"filter,omitempty"`
+	Period       core.SelectedPeriod   `json:"period"`
+	SamplingType db.SamplingType       `json:"samplingType"`
+	Filter       *model.TradingFilter  `json:"filter,omitempty"`
 }
 
 //=============================================================================

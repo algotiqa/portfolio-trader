@@ -88,7 +88,7 @@ func retrieveInfo(a *db.Allocation) (*allocation.Job,error) {
 					return errp
 				}
 
-				unfTrades, filTrades := filter.BuildFilteredTrades(&ts, allTrades, nil, fil, p)
+				unfTrades, filTrades := filter.BuildFilteredTrades(&ts, allTrades, nil, fil)
 
 				tsi := allocation.NewTradingSystemInfo(&ts, tsf, tsp, unfTrades, filTrades, returns)
 				job.AddTradingSystem(tsi)

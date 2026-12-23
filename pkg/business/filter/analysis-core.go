@@ -24,7 +24,7 @@ import (
 //===
 //=============================================================================
 
-func CalcActivation(ts *db.TradingSystem, filter *model.TradingFilter, list *[]db.Trade, p *db.Portfolio) bool {
+func CalcActivation(ts *db.TradingSystem, filter *model.TradingFilter, list *[]db.Trade) bool {
 	if len(*list) == 0 {
 		return true
 	}
@@ -41,15 +41,14 @@ func CalcActivation(ts *db.TradingSystem, filter *model.TradingFilter, list *[]d
 	unfilteredDrawdown, _ := core.BuildDrawDown(&s.Equity)
 	s.Drawdown = *unfilteredDrawdown
 
-	eval.Eval(s, p)
+	eval.Eval(s, ts.SamplingType)
 
 	return eval.sampledFinal[len(eval.sampledFinal) -1] == 1
 }
 
 //=============================================================================
 
-func BuildFilteredTrades(ts *db.TradingSystem, allTrades *[]db.Trade, fromTime *time.Time,
-	fil *model.TradingFilter, p *db.Portfolio) (*[]db.Trade, *[]db.Trade) {
+func BuildFilteredTrades(ts *db.TradingSystem, allTrades *[]db.Trade, fromTime *time.Time, fil *model.TradingFilter) (*[]db.Trade, *[]db.Trade) {
 
 	//--- Calc unfiltered list
 
@@ -67,7 +66,7 @@ func BuildFilteredTrades(ts *db.TradingSystem, allTrades *[]db.Trade, fromTime *
 
 	//--- Calc filtered list
 
-	allTrades = GetFilteredTrades(ts, fil, allTrades, p)
+	allTrades = GetFilteredTrades(ts, fil, allTrades)
 
 	var tradesFil []db.Trade
 
@@ -88,7 +87,7 @@ func BuildFilteredTrades(ts *db.TradingSystem, allTrades *[]db.Trade, fromTime *
 
 //=============================================================================
 
-func GetFilteredTrades(ts *db.TradingSystem, filter *model.TradingFilter, list *[]db.Trade, p *db.Portfolio) *[]db.Trade {
+func GetFilteredTrades(ts *db.TradingSystem, filter *model.TradingFilter, list *[]db.Trade) *[]db.Trade {
 	if len(*list) == 0 {
 		return nil
 	}
@@ -105,7 +104,7 @@ func GetFilteredTrades(ts *db.TradingSystem, filter *model.TradingFilter, list *
 	unfilteredDrawdown, _ := core.BuildDrawDown(&s.Equity)
 	s.Drawdown = *unfilteredDrawdown
 
-	eval.Eval(s, p)
+	eval.Eval(s, ts.SamplingType)
 
 	var res []db.Trade
 
@@ -127,12 +126,14 @@ func GetFilteredTrades(ts *db.TradingSystem, filter *model.TradingFilter, list *
 //===
 //=============================================================================
 
-func RunAnalysis(ts *db.TradingSystem, filter *model.TradingFilter, list *[]db.Trade, p *db.Portfolio, eval *Evaluator) *AnalysisResponse {
+func RunAnalysis(ts *db.TradingSystem, filter *model.TradingFilter, list *[]db.Trade,
+				 eval *Evaluator, sampling db.SamplingType) *AnalysisResponse {
 	res := &AnalysisResponse{}
-	res.TradingSystem.Id   = ts.Id
-	res.TradingSystem.Name = ts.Name
-	res.Filter             = filter
-	res.Portfolio          = p
+	res.TradingSystem.Id           = ts.Id
+	res.TradingSystem.Name         = ts.Name
+	res.TradingSystem.SamplingType = sampling
+	res.TradingSystem.EngineCode   = ts.EngineCode
+	res.Filter = filter
 
 	if len(*list) == 0 {
 		return res
@@ -145,7 +146,7 @@ func RunAnalysis(ts *db.TradingSystem, filter *model.TradingFilter, list *[]db.T
 	unfilteredDrawdown, maxUnfDD := core.BuildDrawDown(&s.Equity)
 	s.Drawdown = *unfilteredDrawdown
 
-	eval.Eval(s, p)
+	eval.Eval(s, sampling)
 
 	e := &res.Equities
 	e.Time               = s.Time

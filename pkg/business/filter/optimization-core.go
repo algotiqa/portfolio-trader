@@ -47,7 +47,7 @@ func init() {
 //===
 //=============================================================================
 
-func StartOptimization(ts *db.TradingSystem, trades *[]db.Trade, or *OptimizationRequest, fromTime *time.Time, p *db.Portfolio) {
+func StartOptimization(ts *db.TradingSystem, trades *[]db.Trade, or *OptimizationRequest, fromTime *time.Time) {
 	jobs.Lock()
 	defer jobs.Unlock()
 
@@ -63,7 +63,6 @@ func StartOptimization(ts *db.TradingSystem, trades *[]db.Trade, or *Optimizatio
 		trades   : trades,
 		optReq   : or,
 		fromTime : fromTime,
-		portfolio: p,
 	}
 
 	fop.Start()

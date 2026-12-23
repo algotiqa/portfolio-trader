@@ -80,7 +80,7 @@ func (j *Job) calcFilterOutcomes() []*TradingSystemInfo {
 					j.log(LogLevelError, "Error converting filter to db filter: %v", err.Error())
 					tsi.filterPassed = false
 				} else {
-					tsi.filterPassed = filter.CalcActivation(tsi.system, filt, tsi.unfTrades, j.portfolio)
+					tsi.filterPassed = filter.CalcActivation(tsi.system, filt, tsi.unfTrades)
 
 					//TODO: Add filter details
 					j.addFilter(tsi, tsi.filterPassed, "")

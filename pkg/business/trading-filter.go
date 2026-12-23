@@ -23,27 +23,38 @@ import (
 
 //=============================================================================
 
-func SetTradingFilters(tx *gorm.DB, c *auth.Context, tsId uint, f *model.TradingFilter) error {
-	_, err := getTradingSystemAndCheckAccess(tx, c, tsId)
+func SetTradingFilters(tx *gorm.DB, c *auth.Context, tsId uint, sfr *filter.SetFilterRequest) error {
+	ts, err := getTradingSystemAndCheckAccess(tx, c, tsId)
 	if err != nil {
 		return err
 	}
 
 	//--- Validate input
 
-	_,err = filter.NewEvaluator(f)
+	err = validateFilteringPeriodWithTS(ts, sfr.SamplingType)
 	if err != nil {
 		return err
 	}
 
-	tf,err := filter.ConvertToDbFilter(f)
+	_,err = filter.NewEvaluator(sfr.Filter)
+	if err != nil {
+		return err
+	}
+
+	tf,err := filter.ConvertToDbFilter(sfr.Filter)
 	if err != nil {
 		return err
 	}
 
 	tf.TradingSystemId = tsId
 
-	return db.SetTradingFilter(tx, tf)
+	err = db.SetTradingFilter(tx, tf)
+	if err != nil {
+		return err
+	}
+
+	ts.SamplingType = sfr.SamplingType
+	return db.UpdateTradingSystem(tx, ts)
 }
 
 //=============================================================================
@@ -61,11 +72,22 @@ func RunFilterAnalysis(tx *gorm.DB, c *auth.Context, tsId uint, far *filter.Anal
 		return nil, err
 	}
 
+	sampling := ts.SamplingType
+
 	var filters *model.TradingFilter
 	if far.Filter == nil {
 		filters = baseline
 	} else {
 		filters = far.Filter
+
+		//--- Validate input
+
+		err = validateFilteringPeriodWithTS(ts, far.SamplingType)
+		if err != nil {
+			return nil, err
+		}
+
+		sampling = far.SamplingType
 	}
 
 	//--- Validate input, creating an evaluator
@@ -87,20 +109,9 @@ func RunFilterAnalysis(tx *gorm.DB, c *auth.Context, tsId uint, far *filter.Anal
 		return nil, err
 	}
 
-	//--- Get portfolio
-
-	if ts.PortfolioId == nil || *ts.PortfolioId == 0 {
-		return nil, req.NewBadRequestError("Trading system needs to be assigned to a portfolio")
-	}
-
-	p,err := getPortfolio(tx, c, *ts.PortfolioId, "RunFilterAnalysis")
-	if err != nil {
-		return nil, err
-	}
-
 	//--- Run analysis
 
-	res := filter.RunAnalysis(ts, filters, trades, p, eval)
+	res := filter.RunAnalysis(ts, filters, trades, eval, sampling)
 	res.Baseline = baseline
 
 	return res, err
@@ -137,19 +148,8 @@ func StartFilterOptimization(tx *gorm.DB, c *auth.Context, tsId uint, oreq *filt
 		return err
 	}
 
-	//--- Get portfolio
-
-	if ts.PortfolioId == nil || *ts.PortfolioId == 0 {
-		return req.NewBadRequestError("missing portfolio id")
-	}
-
-	p,err := getPortfolio(tx, c, *ts.PortfolioId, "StartFilterOptimization")
-	if err != nil {
-		return err
-	}
-
 	c.Log.Info("StartFilterOptimization: Starting optimization", "tsId", ts.Id, "tsName", ts.Name)
-	filter.StartOptimization(ts, trades, oreq, fromTime, p)
+	filter.StartOptimization(ts, trades, oreq, fromTime)
 
 	return nil
 }
@@ -168,6 +168,32 @@ func StopFilterOptimization(c *auth.Context, tsId uint) error {
 func GetFilterOptimizationInfo(c *auth.Context, tsId uint) (*filter.OptimizationResponse, error) {
 	info := filter.GetOptimizationInfo(tsId)
 	return filter.NewOptimizationResponse(info), nil
+}
+
+//=============================================================================
+//===
+//=== Private functions
+//===
+//=============================================================================
+
+func validateFilteringPeriodWithTS(ts *db.TradingSystem, sampling db.SamplingType) error {
+	//--- Validate sampling type
+
+	if sampling != db.SamplingTypeWeekly && sampling != db.SamplingTypeMonthly && sampling != db.SamplingTypeRealtime {
+		return req.NewBadRequestError("Invalid filtering period: %v", sampling)
+	}
+
+	//--- External trading systems cannot be realtime
+
+	if ts.EngineCode == db.EngineCodeExternal && sampling == db.SamplingTypeRealtime {
+		return req.NewBadRequestError("External trading systems cannot be realtime")
+	}
+
+	if ts.SamplingType != sampling && ts.PortfolioId != nil {
+		return req.NewBadRequestError("Cannot change filtering period if the trading system is attached to a portfolio")
+	}
+
+	return nil
 }
 
 //=============================================================================

@@ -24,16 +24,16 @@ type PeriodicSampler interface {
 
 //=============================================================================
 
-func NewPeriodicSampler(p *db.Portfolio) PeriodicSampler {
-	if p.PeriodType == db.PeriodTypeWeekly {
-		return NewWeeklyPeriodSampler(p.RunPeriod)
+func NewPeriodicSampler(sampling db.SamplingType) PeriodicSampler {
+	if sampling == db.SamplingTypeWeekly {
+		return NewWeeklyPeriodSampler()
 	}
 
-	if p.PeriodType == db.PeriodTypeMonthly {
-		return NewMonthlyPeriodSampler(p.RunPeriod)
+	if sampling == db.SamplingTypeMonthly {
+		return NewMonthlyPeriodSampler()
 	}
 
-	panic("Unknown period type: " + p.PeriodType)
+	panic("Unknown period type: " + sampling)
 }
 
 //=============================================================================
@@ -42,16 +42,12 @@ func NewPeriodicSampler(p *db.Portfolio) PeriodicSampler {
 //===
 //=============================================================================
 
-type WeeklyPeriodSampler struct {
-	runPeriod int
-}
+type WeeklyPeriodSampler struct {}
 
 //=============================================================================
 
-func NewWeeklyPeriodSampler(runPeriod int) *WeeklyPeriodSampler {
-	return &WeeklyPeriodSampler{
-		runPeriod: runPeriod,
-	}
+func NewWeeklyPeriodSampler() *WeeklyPeriodSampler {
+	return &WeeklyPeriodSampler{}
 }
 
 //=============================================================================
@@ -72,10 +68,10 @@ func (s *WeeklyPeriodSampler) Sample(time []time.Time, activations []int) ([]int
 			prev   = activations[i-1]
 			res[i] = prev
 			a.AddFlag(date, prev)
-			date = date.AddDate(0, 0, 7*s.runPeriod)
+			date = date.AddDate(0, 0, 7)
 			for date.Before(t) {
 				a.AddFlag(date, prev)
-				date = date.AddDate(0, 0, 7*s.runPeriod)
+				date = date.AddDate(0, 0, 7)
 			}
 		}
 	}
@@ -89,16 +85,12 @@ func (s *WeeklyPeriodSampler) Sample(time []time.Time, activations []int) ([]int
 //===
 //=============================================================================
 
-type MonthlyPeriodSampler struct {
-	runPeriod int
-}
+type MonthlyPeriodSampler struct {}
 
 //=============================================================================
 
-func NewMonthlyPeriodSampler(runPeriod int) *MonthlyPeriodSampler {
-	return &MonthlyPeriodSampler{
-		runPeriod: runPeriod,
-	}
+func NewMonthlyPeriodSampler() *MonthlyPeriodSampler {
+	return &MonthlyPeriodSampler{}
 }
 
 //=============================================================================
@@ -119,10 +111,10 @@ func (s *MonthlyPeriodSampler) Sample(time []time.Time, activations []int) ([]in
 			prev   = activations[i-1]
 			res[i] = prev
 			a.AddFlag(date, prev)
-			date = date.AddDate(0, s.runPeriod, 0)
+			date = date.AddDate(0, 1, 0)
 			for date.Before(t) {
 				a.AddFlag(date, prev)
-				date = date.AddDate(0, s.runPeriod, 0)
+				date = date.AddDate(0, 1, 0)
 			}
 		}
 	}
@@ -141,7 +133,9 @@ func firstSaturday(t time.Time) time.Time {
 	if days == 0 {
 		days = 7
 	}
-	return t.AddDate(0, 0, days)
+	y,m,d := t.AddDate(0, 0, days).Date()
+
+	return time.Date(y, m, d, 0, 0, 0, 0, t.Location())
 }
 
 //=============================================================================
