@@ -462,6 +462,23 @@ func deletePortfolio(pm *PortfolioMessage) bool {
 	slog.Info("deletePortfolio: Portfolio deletion received", "id", id)
 
 	err := dbms.RunInTransaction(func(tx *gorm.DB) error {
+		//--- Get trading systems attached to this portfolio
+
+		filt := map[string]any{}
+		filt["portfolio_id"] = id
+
+		tss, errX := db.GetTradingSystems(tx, filt, 0, 5000)
+		if errX != nil {
+			return errX
+		}
+
+		//--- Detach these trading systems
+
+		errX = db.UpdatePortfolioForTradingSystems(tx, toIdList(tss), nil)
+		if errX != nil {
+			return errX
+		}
+
 		return business.DeletePortfolio(tx, id)
 	})
 
@@ -473,6 +490,18 @@ func deletePortfolio(pm *PortfolioMessage) bool {
 
 	return err == nil
 
+}
+
+//=============================================================================
+
+func toIdList(list *[]db.TradingSystem) []uint {
+	var res []uint
+
+	for _, ts := range *list {
+		res = append(res, ts.Id)
+	}
+
+	return res
 }
 
 //=============================================================================
