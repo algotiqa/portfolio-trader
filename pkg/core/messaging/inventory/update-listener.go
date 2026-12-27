@@ -426,6 +426,7 @@ func setPortfolio(pm *PortfolioMessage, create bool) bool {
 		p.Id                    = pm.Portfolio.Id
 		p.Username              = pm.Portfolio.Username
 		p.Name                  = pm.Portfolio.Name
+		p.Management            = pm.Portfolio.Management
 		p.AccountPerc           = pm.Portfolio.AccountPerc
 		p.MaxMarginPerc         = pm.Portfolio.MaxMarginPerc
 		p.CorrelationPeriod     = pm.Portfolio.CorrelationPeriod
@@ -479,7 +480,7 @@ func deletePortfolio(pm *PortfolioMessage) bool {
 			return errX
 		}
 
-		return business.DeletePortfolio(tx, id)
+		return db.DeletePortfolio(tx, id)
 	})
 
 	if err != nil {

@@ -28,19 +28,13 @@ func GetPortfolios(tx *gorm.DB, c *auth.Context, filter map[string]any, offset i
 
 //=============================================================================
 
-func DeletePortfolio(tx *gorm.DB, id uint) error {
-	return db.DeletePortfolio(tx, id)
-}
-
-//=============================================================================
-
 func GetAssignableTradingSystems(tx *gorm.DB, c *auth.Context, id uint) (*[]db.TradingSystemAssignable,error) {
 	p,err := getPortfolio(tx, c, id, "GetAssignableSystems")
 	if err != nil {
 		return nil, err
 	}
 
-	return db.GetAssignableTradingSystems(tx, id, p.ConnectionId, !p.SupportsAccounting)
+	return getAssignableTradingSystems(tx, c.Session.Username, p)
 }
 
 //=============================================================================
@@ -65,7 +59,7 @@ func AssignTradingSystemsToPortfolio(tx *gorm.DB, c *auth.Context, id uint, list
 		return err
 	}
 
-	assignables,errX := db.GetAssignableTradingSystems(tx, id, p.ConnectionId, !p.SupportsAccounting)
+	assignables,errX := getAssignableTradingSystems(tx, c.Session.Username, p)
 	if errX != nil {
 		return errX
 	}
@@ -78,7 +72,6 @@ func AssignTradingSystemsToPortfolio(tx *gorm.DB, c *auth.Context, id uint, list
 	}
 
 	err = db.UpdatePortfolioForTradingSystems(tx, list, &id)
-
 	if err == nil {
 		c.Log.Info("AssignTradingSystemsToPortfolio: Assigned portfolio to trading systems", "portfolioId", id, "tradingSystems", list)
 	}
@@ -105,12 +98,11 @@ func UnassignTradingSystemsFromPortfolio(tx *gorm.DB, c *auth.Context, id uint, 
 	assMap := buildAssignedMap(assigned)
 	for _, tsId := range list {
 		if _,ok := assMap[tsId]; !ok {
-			return req.NewBadRequestError("Trading system with id=%v is not assignable to portfolio", tsId)
+			return req.NewBadRequestError("Trading system with id=%v does not belong to portfolio", tsId)
 		}
 	}
 
 	err = db.UpdatePortfolioForTradingSystems(tx, list, nil)
-
 	if err == nil {
 		c.Log.Info("UnassignTradingSystemsFromPortfolio: Unassigned portfolio to trading systems", "portfolioId", id, "tradingSystems", list)
 	}
@@ -150,7 +142,7 @@ func getPortfolio(tx *gorm.DB, c *auth.Context, id uint, function string) (*db.P
 //=============================================================================
 
 func buildAssignableMap(list *[]db.TradingSystemAssignable) map[uint]bool {
-	var result map[uint]bool = make(map[uint]bool)
+	var result = make(map[uint]bool)
 	for _, ts := range *list {
 		result[ts.Id] = true
 	}
@@ -161,12 +153,41 @@ func buildAssignableMap(list *[]db.TradingSystemAssignable) map[uint]bool {
 //=============================================================================
 
 func buildAssignedMap(list *[]db.TradingSystem) map[uint]bool {
-	var result map[uint]bool = make(map[uint]bool)
+	var result = make(map[uint]bool)
 	for _, ts := range *list {
 		result[ts.Id] = true
 	}
 
 	return result
+}
+
+//=============================================================================
+
+func getAssignableTradingSystems(tx *gorm.DB, username string, p *db.Portfolio) (*[]db.TradingSystemAssignable, error) {
+	allAssignable, err := db.GetAssignableTradingSystems(tx, username, p.Id)
+	if err != nil {
+		return nil, err
+	}
+
+	var assignable []db.TradingSystemAssignable
+
+	//--- Automatic portfolios --------------------------------------------
+
+	if p.Management == db.ManagementAuto {
+		for _, tsa := range *allAssignable {
+			if tsa.SamplingType == db.SamplingTypeRealtime && tsa.BrokerConnectionId == p.ConnectionId {
+				assignable = append(assignable, tsa)
+			}
+		}
+	}
+
+	//--- Manual portfolios --------------------------------------------
+
+	if p.Management == db.ManagementManual {
+		return allAssignable, nil
+	}
+
+	return &assignable, nil
 }
 
 //=============================================================================

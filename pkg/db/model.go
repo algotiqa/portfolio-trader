@@ -25,9 +25,16 @@ import (
 //===
 //=============================================================================
 
-type BuilderName string
+type Management string
+
+const (
+	ManagementManual Management = "M"
+	ManagementAuto   Management = "A"
+)
 
 //-----------------------------------------------------------------------------
+
+type BuilderName string
 
 const (
 	BuilderNone   BuilderName = "none"
@@ -40,6 +47,7 @@ type Portfolio struct {
 	Id                     uint        `json:"id" gorm:"primaryKey"`
 	Username               string      `json:"username"`
 	Name                   string      `json:"name"`
+	Management             Management  `json:"management"`
 	AccountPerc            float64     `json:"accountPerc"`
 	MaxMarginPerc          float64     `json:"maxMarginPerc"`
 	CorrelationPeriod      int         `json:"correlationPeriod"`
@@ -273,30 +281,24 @@ type LivePeriod struct {
 //=============================================================================
 
 type TradingSystemAssignable struct {
-	Id             uint       `json:"id"`
-	Name           string     `json:"name"`
-	Timeframe      int        `json:"timeframe"`
-	StrategyType   string     `json:"strategyType"`
-	MarketType     string     `json:"marketType"`
-	DataSymbol     string     `json:"dataSymbol"`
-	BrokerSymbol   string     `json:"brokerSymbol"`
-	PortfolioName  string     `json:"portfolioName"`
-	AccountCode    string     `json:"accountCode"`
-	AccountName    string     `json:"accountName"`
+	Id                 uint         `json:"id"`
+	Name               string       `json:"name"`
+	Timeframe          int          `json:"timeframe"`
+	StrategyType       string       `json:"strategyType"`
+	MarketType         string       `json:"marketType"`
+	DataSymbol         string       `json:"dataSymbol"`
+	BrokerSymbol       string       `json:"brokerSymbol"`
+	EngineCode         EngineCode   `json:"engineCode"`
+	SamplingType       SamplingType `json:"samplingType"`
+	BrokerConnectionId uint         `json:"brokerConnectionId"`
+	PortfolioName      string       `json:"portfolioName"`
+	AccountCode        string       `json:"accountCode"`
+	AccountName        string       `json:"accountName"`
 }
 
 //=============================================================================
 //=== Allocation
 //=============================================================================
-
-type RunType string
-
-const (
-	RunTypeManual RunType = "M"
-	RunTypeAuto   RunType = "A"
-)
-
-//-----------------------------------------------------------------------------
 
 type AllocStatus string
 
@@ -315,7 +317,6 @@ type Allocation struct {
 	Username          string      `json:"username"`
 	PortfolioId       uint        `json:"portfolioId"`
 	RunDate           time.Time   `json:"runDate"`
-	RunType           RunType     `json:"runType"`
 	AccountPerc       float64     `json:"accountPerc"`
 	MaxMarginPerc     float64     `json:"maxMarginPerc"`
 	CorrelationPeriod int         `json:"correlationPeriod"`

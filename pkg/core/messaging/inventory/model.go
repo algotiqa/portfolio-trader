@@ -131,14 +131,15 @@ type Account struct {
 //=============================================================================
 
 type Portfolio struct {
-	Id                uint       `json:"id"`
-	Username          string     `json:"username"`
-	AccountId         uint       `json:"accountId"`
-	Name              string     `json:"name"`
-	AccountPerc       float64    `json:"accountPerc"`
-	MaxMarginPerc     float64    `json:"maxMarginPerc"`
-	CorrelationPeriod int        `json:"correlationPeriod"`
-	Paused            bool       `json:"paused"`
+	Id                uint          `json:"id"`
+	Username          string        `json:"username"`
+	AccountId         uint          `json:"accountId"`
+	Name              string        `json:"name"`
+	Management        db.Management `json:"management"`
+	AccountPerc       float64       `json:"accountPerc"`
+	MaxMarginPerc     float64       `json:"maxMarginPerc"`
+	CorrelationPeriod int           `json:"correlationPeriod"`
+	Paused            bool          `json:"paused"`
 }
 
 //=============================================================================

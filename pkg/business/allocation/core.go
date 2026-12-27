@@ -38,7 +38,7 @@ func (j *Job) BuildPortfolioAllocation() *Report {
 
 		j.log(LogLevelInfo, "Healthy systems passing the filter: %v/%v", len(activeSystems), len(j.tradingSystems))
 		j.log(LogLevelInfo, "Account capital is: %v %v", j.spec.AccountCapital, j.portfolio.AccountCurrencyCode)
-		j.log(LogLevelInfo, "Using only %v%% of it, the available capital is: %v %v", j.spec.AccountPerc, j.availableCapital(), j.portfolio.AccountCurrencyCode)
+		j.log(LogLevelInfo, "Using %v%% of it, so the available capital is: %v %v", j.spec.AccountPerc, j.availableCapital(), j.portfolio.AccountCurrencyCode)
 
 		for {
 			if len(survivors) == 0 {

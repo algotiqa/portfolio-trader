@@ -47,21 +47,16 @@ func GetPortfolioById(tx *gorm.DB, id uint) (*Portfolio, error) {
 }
 
 //=============================================================================
+// Returns all trading systems that
+//  - Do not belong to the given portfolio or are not assigned
 
-func GetAssignableTradingSystems(tx *gorm.DB, portId uint, connId uint, onlyExternal bool) (*[]TradingSystemAssignable, error) {
+func GetAssignableTradingSystems(tx *gorm.DB, username string, portId uint) (*[]TradingSystemAssignable, error) {
 	var list []TradingSystemAssignable
 
 	sPortId := strconv.Itoa(int(portId))
-	sConnId := strconv.Itoa(int(connId))
-	extraSql:= ""
-
-	if onlyExternal {
-		extraSql = " AND trading_system.engine_code = '"+ string(EngineCodeExternal) +"'"
-	}
 
 	filter := "(trading_system.portfolio_id <> "+ sPortId +" OR trading_system.portfolio_id IS NULL) "+
-		"AND trading_system.finalized = 1 AND trading_system.trading = 1 " +
-		"AND trading_system.broker_connection_id = "+ sConnId + extraSql
+		"AND trading_system.finalized = 1 AND trading_system.trading = 1 AND trading_system.username='"+ username +"'"
 
 	res := tx.Model(&TradingSystem{}).Select("trading_system.*, " +
 		"portfolio.name as portfolio_name, portfolio.account_name, portfolio.account_code").

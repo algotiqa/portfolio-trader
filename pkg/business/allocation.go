@@ -99,11 +99,14 @@ func AddAllocation(tx *gorm.DB, c *auth.Context, as *AllocationSpec) (*db.Alloca
 		return nil,err
 	}
 
+	if p.Management != db.ManagementManual {
+		return nil, req.NewBadRequestError("Cannot create allocations on manual portfolios")
+	}
+
 	a := db.Allocation{
 		Username          : c.Session.Username,
 		PortfolioId       : as.PortfolioId,
 		RunDate           : time.Now(),
-		RunType           : db.RunTypeManual,
 		AccountPerc       : p.AccountPerc,
 		MaxMarginPerc     : p.MaxMarginPerc,
 		CorrelationPeriod : p.CorrelationPeriod,
