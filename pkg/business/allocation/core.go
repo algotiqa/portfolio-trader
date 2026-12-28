@@ -253,6 +253,7 @@ func (j *Job) calcPosition(activeSystems []*SystemPosition) []*SystemPosition {
 		if pos.MarginOverride != nil {
 			margin = *pos.MarginOverride
 		}
+		sp.ContractMargin = margin
 
 		maxCapitalUnderMargin := snapshot.CurrentCapital * p.MaxMarginPerc/100
 		if margin * float64(intPosition) >= maxCapitalUnderMargin {
@@ -316,9 +317,15 @@ func (j *Job) buildReport(positions []*SystemPosition) *Report {
 
 	//--- Remove some useless decimals
 
+	var totalMargin = 0.0
+
 	for _, sp := range positions {
 		sp.InitialPosition = core.Trunc2d(sp.InitialPosition)
+		sp.TotalMargin     = float64(sp.FinalPosition) * sp.ContractMargin
+		totalMargin       += sp.TotalMargin
 	}
+
+	j.log(LogLevelInfo, "Total margin used: %v %v", totalMargin, j.portfolio.AccountCurrencyCode)
 
 	return &Report{
 		TradingSystems   : j.healthySystems,

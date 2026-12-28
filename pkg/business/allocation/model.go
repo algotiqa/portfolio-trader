@@ -142,8 +142,8 @@ type CorrelationMatrix struct {
 //=============================================================================
 
 type SystemPosition struct {
-	tsi      *TradingSystemInfo
-	mod      model.PositionModel
+	tsi             *TradingSystemInfo
+	mod             model.PositionModel
 	Id              uint      `json:"id"`
 	Name            string    `json:"name"`
 	Model           string    `json:"model"`
@@ -151,6 +151,8 @@ type SystemPosition struct {
 	AtrValue        float64   `json:"atrValue"`
 	InitialPosition float64   `json:"initialPosition"`
 	FinalPosition   int       `json:"finalPosition"`
+	ContractMargin  float64   `json:"contractMargin"`
+	TotalMargin     float64   `json:"totalMargin"`
 }
 
 //=============================================================================
